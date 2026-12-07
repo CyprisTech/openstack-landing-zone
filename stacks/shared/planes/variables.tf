@@ -15,7 +15,7 @@ variable "site" {
 
 variable "planes" {
   description = <<-EOT
-    Shared planes, any number, keyed by name (in the reference scenario: publication,
+    Shared planes, any number, keyed by name (in the test scenario: publication,
     observability, internal).
     - mode "gateway": an external network provided by the cloud operator, adopted by name
       (network, subnet). Tenant routers join it with their gateway; nothing is created here.

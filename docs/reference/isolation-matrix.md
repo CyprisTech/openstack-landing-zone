@@ -1,12 +1,12 @@
 # Isolation matrix
 
-Every flow of the reference scenario between the Internet, the planes, the shared services and the tenants, with the expected result. Another deployment adds the rows of its own planes and services. The [isolation test](../guides/check-isolation.md) checks each row on a deployment ([`tests/isolation`](../../tests/isolation/README.md)); run it after every change. The rows that involve the published cluster or the internal services plane are checked when the test is given its kubeconfig; the rows of the certificates, when it is given the test ACME authority; the rows of the shared cluster (a Kubernetes cluster for shared services), when it is given that cluster's kubeconfig (`--shared-kubeconfig`).
+Every flow of the test scenario between the Internet, the planes, the shared services and the tenants, with the expected result. Another deployment adds the rows of its own planes and services. The [isolation test](../guides/check-isolation.md) checks each row on a deployment ([`tests/isolation`](../../tests/isolation/README.md)); run it after every change. The rows that involve the published cluster or the internal services plane are checked when the test is given its kubeconfig; the rows of the certificates, when it is given the test ACME authority; the rows of the shared cluster (a Kubernetes cluster for shared services), when it is given that cluster's kubeconfig (`--shared-kubeconfig`).
 
 *Enforced by* names the mechanism that makes the row true. The rows are the same whatever provides the planes ([ADR-0004](../adr/0004-planes-and-isolation.md)); the mechanism sometimes differs between planes with address translation (operator planes) and routed planes (hub planes, [How a tenant joins a plane](../concepts/plane-attachment.md)).
 
 ## The rules of every deployment
 
-The rows `lz check` produces from the members of any deployment, the reference scenario included ([`lz`](../../tools/landing-zone/README.md), `landing_zone/isolation.py`). A source with no allowed row is a target only: its denied rows would prove nothing.
+The rows `lz check` produces from the members of any deployment, the test scenario included ([`lz`](../../tools/landing-zone/README.md), `landing_zone/isolation.py`). A source with no allowed row is a target only: its denied rows would prove nothing.
 
 <!-- BEGIN_RULES: generated from tools/landing-zone/landing_zone/isolation.py, a unit test checks it is current -->
 
@@ -26,13 +26,13 @@ The rows `lz check` produces from the members of any deployment, the reference s
 
 <!-- END_RULES -->
 
-## The reference scenario
+## The test scenario
 
-The checks the reference scenario adds, with its test fixtures and its clusters:
+The checks the test scenario adds, with its test fixtures and its clusters:
 
 | From | To | Port | Expected | Enforced by |
 |---|---|---|---|---|
-| any instance, a pod of each cluster | IPv6: a global address or a default route | — | none | the reference creates no IPv6 subnet ([ADR-0015](../adr/0015-ipv6.md), D2) |
+| any instance, a pod of each cluster | IPv6: a global address or a default route | — | none | the landing zone creates no IPv6 subnet ([ADR-0015](../adr/0015-ipv6.md), D2) |
 | the receiver, or anything on the observability plane | a tenant's metrics ports | 9100 | denied | security groups (no metrics rule); with NAT, the instances also have no address on the plane |
 | the receiver | series of every tenant | — | present | agents push with `site`, `tenant`, `instance` labels |
 | a tenant, or the entry point | the receiver | 22 | denied | security group of the receiver: SSH from the administrator addresses only |

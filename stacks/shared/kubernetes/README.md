@@ -10,7 +10,7 @@ The shared cluster (a Kubernetes cluster for shared services) offers services to
 - **Names**: records of a zone of the internal names, written by the stack when the cloud has Designate, output otherwise ([ADR-0010](../../../docs/adr/0010-kubernetes-shared-services.md), D3). For a zone that must stay private, a resolver of the cluster (CoreDNS) exposed on the internal services plane can serve it to the consumers.
 - Its Prometheus pushes to the receiver through the observability plane ([ADR-0007](../../../docs/adr/0007-monitoring.md)).
 
-The reference demonstrates two services, not operated ([`demo/`](demo)): `whoami` over HTTPS behind the internal ingress, and a TCP echo on port 7000. Real products are yours ([ADR-0003](../../../docs/adr/0003-scope-and-boundary.md), D4).
+The landing zone demonstrates two services, not operated ([`demo/`](demo)): `whoami` over HTTPS behind the internal ingress, and a TCP echo on port 7000. Real products are yours ([ADR-0003](../../../docs/adr/0003-scope-and-boundary.md), D4).
 
 ```mermaid
 flowchart LR

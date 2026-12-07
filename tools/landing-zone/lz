@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""lz, the deployment tool of the reference (ADR-0018): Terraform applies the stacks, lz sequences them.
+"""lz, the deployment tool of the landing zone (ADR-0018): Terraform applies the stacks, lz sequences them.
 
-    lz try private-cloud                      # the reference with its test fixtures, on test projects
+    lz try private-cloud                      # the landing zone with its test fixtures, on test projects
     lz plan private-cloud                     # what an apply would change, stack by stack
     lz status private-cloud                   # what is deployed
     lz apply private-cloud web transit        # sequences or steps of the scenario
@@ -89,7 +89,7 @@ def record_step(args, scenario, mode, name, ctx, entry):
 COMMANDS = {
     "init": ("a deployment repository: landing-zone.toml and the inputs file of each stack, from the example", None),
     "deploy": ("your landing zone, from its configuration file (landing-zone.toml)", ["deploy"]),
-    "try": ("the reference with its test fixtures, on test projects (the sequence try)", ["try"]),
+    "try": ("the landing zone with its test fixtures, on test projects (the sequence try)", ["try"]),
     "apply": ("apply the sequences or steps given (default: the sequence try)", ["try"]),
     "plan": ("what an apply would change in each deployed stack; nothing is changed", None),
     "check": ("the isolation of the deployment: rows from its members, probed (tests/isolation/check.py)", None),
@@ -156,7 +156,7 @@ def main(argv=None):
             return 2
         print(f"written in {args.scenario}: {', '.join(written)}; edit them, then: lz deploy {Path(args.scenario) / 'landing-zone.toml'} --dry-run")
         return 0
-    deployed = None  # the configuration of a deployment (lz deploy), or a scenario of the reference
+    deployed = None  # the configuration of a deployment (lz deploy), or a scenario of the landing zone
     if args.scenario.endswith(".toml") and args.command != "campaign":
         try:
             deployed = deployment.load(args.scenario)

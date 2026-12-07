@@ -1,1 +1,1 @@
-"""Campaign tooling of the reference: generic steps, a scenario per profile (ADR-0014)."""
+"""Campaign tooling of the landing zone: generic steps, a scenario per profile (ADR-0014)."""

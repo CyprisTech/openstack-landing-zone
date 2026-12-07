@@ -1,12 +1,12 @@
 # lz
 
-`lz` deploys a landing zone of the reference from one configuration file, and runs the test campaign of the reference with the same steps ([ADR-0018](../../docs/adr/0018-deployment-tool.md)). Terraform (or OpenTofu) applies each stack; `lz` applies them in order and passes each stack what the others give it: the attachments of the planes, the address of the metrics receiver, the sources of the entry point, the addresses of the consumers of a shared service. It is an orchestrator, not a control plane: it runs when you run it, keeps nothing but the states of the stacks, and every stack can still be applied by hand, as its README says.
+`lz` deploys your landing zone from one configuration file, and runs the maintainers' test campaign with the same steps ([ADR-0018](../../docs/adr/0018-deployment-tool.md)). Terraform (or OpenTofu) applies each stack; `lz` applies them in order and passes each stack what the others give it: the attachments of the planes, the address of the metrics receiver, the sources of the entry point, the addresses of the consumers of a shared service. It is an orchestrator, not a control plane: it runs when you run it, keeps nothing but the states of the stacks, and every stack can still be applied by hand, as its README says.
 
 Python 3.11 or later, standard library only. Other tools on the machine that runs it: OpenTofu or Terraform, the `openstack` client (with `python-octaviaclient` for the leftover check of `teardown`), and for Kubernetes tenants `kubectl` and `clusterctl`.
 
 ## Deploy your landing zone
 
-`lz` runs from the reference's checkout, from any directory: put it on the `PATH` once per shell, from the root of the checkout. The commands below assume it.
+`lz` runs from the landing zone's checkout, from any directory: put it on the `PATH` once per shell, from the root of the checkout. The commands below assume it.
 
 ```bash
 export PATH="$PWD/tools/landing-zone:$PATH"
@@ -37,7 +37,7 @@ A shared service with `provides` gives values to the tenants (the URL of your re
 
 ## Commands
 
-Each command takes the configuration file of a deployment, or a scenario of the reference by name (`private-cloud`, `public-cloud`) for its test deployment. `--dry-run` prints the commands without running them. On a terminal, `lz` colours its own lines (steps, commands, results); `NO_COLOR` turns the colours off, `FORCE_COLOR` turns them on without a terminal. Files and logs never hold colours.
+Each command takes the configuration file of a deployment, or a scenario of the landing zone by name (`private-cloud`, `public-cloud`) for its test deployment. `--dry-run` prints the commands without running them. On a terminal, `lz` colours its own lines (steps, commands, results); `NO_COLOR` turns the colours off, `FORCE_COLOR` turns them on without a terminal. Files and logs never hold colours.
 
 | Command | What it does |
 |---|---|
@@ -49,15 +49,15 @@ Each command takes the configuration file of a deployment, or a scenario of the 
 | `update-clusters` | each deployed cluster takes the manifests of its stack, as after an apply ([lifecycle](../../docs/guides/kubernetes-lifecycle.md)) |
 | `upgrade` | this release applied over the deployed one, stack by stack ([upgrade guide](../../docs/guides/upgrade.md)) |
 | `teardown` | everything destroyed, in waves, then a check that nothing is left ([teardown guide](../../docs/guides/teardown.md)) |
-| `try` | the reference with its test fixtures (a receiver, an ACME authority, a resolver, an internal service), on test projects |
+| `try` | the landing zone with its test fixtures (a receiver, an ACME authority, a resolver, an internal service), on test projects |
 | `apply` | the steps or sequences given, of a scenario |
-| `campaign` | the test campaign of the reference: `try`, its checks, the teardown (below) |
+| `campaign` | the test campaign of the landing zone: `try`, its checks, the teardown (below) |
 
 Before the first step, `lz` checks that every `clouds.yaml` entry it will use authenticates. It also refuses to start when the projects hold objects while no state of the deployment does, since `teardown` destroys what the states hold and a `clouds.yaml` entry pointing at the wrong project must not lead it there; `--allow-existing` starts anyway, `--no-preflight` skips the checks.
 
-## Try the reference
+## Try the landing zone
 
-Before writing your configuration, see the reference deployed: `lz try` deploys its own scenario, its test fixtures included (a metrics receiver, an ACME authority, a resolver), on projects made for it. The [test procedure](../../docs/reference/test-procedure.md#0-projects-and-prerequisites) says which projects and `clouds.yaml` entries; `campaign.local.toml` names them, with the planes and the SSH access, and each stack and fixture takes a `terraform.tfvars` from its example.
+Before writing your configuration, see the landing zone deployed: `lz try` deploys its own scenario, its test fixtures included (a metrics receiver, an ACME authority, a resolver), on projects made for it. The [test procedure](../../docs/reference/test-procedure.md#0-projects-and-prerequisites) says which projects and `clouds.yaml` entries; `campaign.local.toml` names them, with the planes and the SSH access, and each stack and fixture takes a `terraform.tfvars` from its example.
 
 ```bash
 cp tools/landing-zone/campaign.local.toml.example tools/landing-zone/campaign.local.toml   # adapt
@@ -71,7 +71,7 @@ Its tenants and shared services are declared in [`scenarios/private-cloud.toml`]
 
 ## Test campaign
 
-`lz campaign` runs the campaign described in the [test procedure](../../docs/reference/test-procedure.md), from empty projects to an empty teardown. It deploys the scenario of a profile ([ADR-0014](../../docs/adr/0014-profiles.md)) as `deploy` does, requires an empty plan after each apply, runs the [isolation test](../../tests/isolation/README.md) and the HTTPS checks, the scenes (direct exposure, a consumer, the hostile route), the credential rotation, the Kubernetes upgrade and, with `--from`, the upgrade from the previous release; then it tears everything down. To use the reference, you do not need it: it is how the maintainers run the guides end to end before each release.
+`lz campaign` runs the campaign described in the [test procedure](../../docs/reference/test-procedure.md), from empty projects to an empty teardown. It deploys the scenario of a profile ([ADR-0014](../../docs/adr/0014-profiles.md)) as `deploy` does, requires an empty plan after each apply, runs the [isolation test](../../tests/isolation/README.md) and the HTTPS checks, the scenes (direct exposure, a consumer, the hostile route), the credential rotation, the Kubernetes upgrade and, with `--from`, the upgrade from the previous release; then it tears everything down. To use the landing zone, you do not need it: it is how the maintainers run the guides end to end before each release.
 
 **What each step runs.** A step names the sections of the documentation it runs, `@step(name, guide=...)`: its section of the test procedure and the guide or README an adopter follows for the same thing. The report gives them for each step that passed (`guide=` in `report.json`). A unit test checks that each named file and heading exists, and that every step names its sections or is listed in `UNDOCUMENTED` with the reason; a change to a procedure updates the step that names it.
 
@@ -134,7 +134,7 @@ The Kubernetes nodes and the bootstrap instances boot from Cinder volumes, as th
 | `landing_zone/commands.py` | `plan`, `status`, `update-clusters` |
 | `landing_zone/kube.py`, `landing_zone/checks.py` | The clusters and their bootstrap instance; the isolation test and the HTTPS checks |
 | `landing_zone/previous.py` | The upgrade from the previous release: its worktree, its deployment, what each plan replaces and destroys |
-| `landing_zone/steps/` | The steps of the reference's fixtures and checks, one module per family: `foundation`, `shared` (the shared cluster's checks), `published` (the published cluster's checks and the scenes), `end`, `upgrade` (step `migrate`) |
+| `landing_zone/steps/` | The steps of the landing zone's fixtures and checks, one module per family: `foundation`, `shared` (the shared cluster's checks), `published` (the published cluster's checks and the scenes), `end`, `upgrade` (step `migrate`) |
 | `../../tests/landing_zone/` | Unit tests, no cloud |
 
 A step that changes a stack and restores it (direct exposure, a consumer, the hostile route) is a scene: it keeps the stack's inputs first and restores them even when it fails; run again after a failure, it starts from the inputs it kept. An instance whose cloud-init ends in error stops the campaign, it is not retried.

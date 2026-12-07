@@ -5,7 +5,7 @@
 
 ## Problem
 
-What the reference cannot do yet, and for whom. Name planes by their role (publication, observability, internal services), not by the scenario's network names.
+What the landing zone cannot do yet, and for whom. Name planes by their role (publication, observability, internal services), not by the scenario's network names.
 
 ## Goal
 

@@ -8,7 +8,7 @@ from landing_zone.isolation import RULES, Member, matrix, rows
 
 
 def scenario():
-    """The members of the reference scenario, as the outputs of a campaign give them."""
+    """The members of the test scenario, as the outputs of a campaign give them."""
     return [
         Member("entry-point", "entry-point", {"publication": "shared", "observability": "tenant"},
                instances={"t1-edge-1": "10.20.0.196"}, bastion="192.0.2.85", public_address="203.0.113.35"),

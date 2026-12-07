@@ -10,4 +10,4 @@ The main terms are in the [README](../../README.md#terms); these are the others.
 | Region | A set of OpenStack services with its own endpoints. A project is not tied to a region; its resources and the planes are. Each region has its own planes, hub and entry point; an encrypted overlay joins the hubs of several regions |
 | Site | The name of a region in a deployment, an input of every stack and part of every name |
 | Cloud operator | Who runs the OpenStack cloud: the provider, or your own infrastructure team |
-| Administrators | The team that deploys and runs the stacks of this reference. They alone are admitted on the bastions and the Kubernetes APIs, from the addresses declared in the inputs of each stack (`admin`, `bastion.ssh_cidrs`); see [administration paths](architecture.md#administration-paths) |
+| Administrators | The team that deploys and runs the stacks of this landing zone. They alone are admitted on the bastions and the Kubernetes APIs, from the addresses declared in the inputs of each stack (`admin`, `bastion.ssh_cidrs`); see [administration paths](architecture.md#administration-paths) |

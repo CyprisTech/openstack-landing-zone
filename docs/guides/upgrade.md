@@ -4,7 +4,7 @@ Upgrade one release at a time: each release is tested from the one before it ([A
 
 ## With `lz`
 
-The steps of *Before* below, then, with the reference checked out at the new release:
+The steps of *Before* below, then, with the landing zone checked out at the new release:
 
 ```bash
 lz plan landing-zone.toml      # what each stack would change; exit code 2 when something would

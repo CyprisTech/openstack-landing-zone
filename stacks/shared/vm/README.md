@@ -11,7 +11,7 @@ A shared service on virtual machines offers a service to the tenants on the inte
 - **Egress declared** ([ADR-0016](../../../docs/adr/0016-network-services-and-edge-by-level.md), D1): `router`, `shared` (through the shared egress) or `none` (an image that holds the workload).
 - When the service joins the observability plane, each instance runs the metrics agent, which pushes to the receiver there ([ADR-0007](../../../docs/adr/0007-monitoring.md)).
 
-Without `workload`, the stack runs a demonstration: on each port of `services`, an answer with the name of the service and of the instance, over HTTPS when the instance has a certificate, HTTP otherwise. The reference's test scenario deploys it as the internal service its consumers must reach and the other tenants must not.
+Without `workload`, the stack runs a demonstration: on each port of `services`, an answer with the name of the service and of the instance, over HTTPS when the instance has a certificate, HTTP otherwise. The landing zone's test scenario deploys it as the internal service its consumers must reach and the other tenants must not.
 
 ## Your workload
 

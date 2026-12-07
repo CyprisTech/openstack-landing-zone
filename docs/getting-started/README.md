@@ -1,6 +1,6 @@
 # Getting started
 
-To see the reference deployed before writing your configuration, [`lz try`](../../tools/landing-zone/README.md#try-the-reference) deploys its own scenario, with its test fixtures, on test projects.
+To see the landing zone deployed before writing your configuration, [`lz try`](../../tools/landing-zone/README.md#try-the-landing-zone) deploys its own scenario, with its test fixtures, on test projects.
 
 To deploy your landing zone, two ways, the same result: [`lz deploy`](../../tools/landing-zone/README.md) applies the stacks from one configuration file, or you apply them yourself, stack by stack, in the order below. `lz` runs these same steps ([ADR-0018](../adr/0018-deployment-tool.md)), and every stack can still be applied by hand after a deployment with `lz`.
 
@@ -58,7 +58,7 @@ The fixtures stand for your own receivers, internal services and certificate aut
 
 ## Deploy with `lz`
 
-With the projects of step 0 and their `clouds.yaml` entries, and `lz` on the `PATH`, from the root of the reference's checkout:
+With the projects of step 0 and their `clouds.yaml` entries, and `lz` on the `PATH`, from the root of the landing zone's checkout:
 
 ```bash
 export PATH="$PWD/tools/landing-zone:$PATH"   # once per shell; lz runs from any directory

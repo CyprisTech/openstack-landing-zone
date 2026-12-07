@@ -5,8 +5,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MODES = ("gateway", "interface")
-# What lz deploys for a tenant or a shared service, by type (lz deploy and the scenarios of the
-# reference); "existing": nothing, the project is only attached to the planes.
+# What lz deploys for a tenant or a shared service, by type (lz deploy and the test scenarios of
+# the landing zone); "existing": nothing, the project is only attached to the planes.
 TENANT_STACKS = {"vm": "stacks/tenants/vm", "kubernetes": "stacks/tenants/kubernetes", "existing": None}
 SERVICE_STACKS = {"vm": "stacks/shared/vm", "kubernetes": "stacks/shared/kubernetes", "existing": None}
 

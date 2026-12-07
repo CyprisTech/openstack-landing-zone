@@ -265,7 +265,7 @@ SHARED_GUIDES = {
 
 def register(config):
     """The steps of the tenants and shared services of a configuration (a deployment, or the
-    scenario of the reference): tenant-<name>, service-<name>, cluster-<name>, and the steps of
+    scenario of the landing zone): tenant-<name>, service-<name>, cluster-<name>, and the steps of
     the shared stacks that depend on them."""
     for member, path in members(config):
         if path is None:
@@ -335,7 +335,7 @@ def tenant_step(ctx, report, tenant, config=None):
 
 def certificates(ctx, name):
     """The ACME settings of a tenant or a shared service: those a service provides, or the outputs
-    of the test ACME authority of the reference; None without either (demonstration mode)."""
+    of the test ACME authority of the landing zone; None without either (demonstration mode)."""
     if not ctx.has("acme"):
         return None
     every = ctx.value("acme", "certificates")

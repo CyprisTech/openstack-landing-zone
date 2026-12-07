@@ -1,6 +1,6 @@
 # Rebuild the architecture
 
-The architecture is code: after the loss of a project, a stack, a region or the whole cloud, it is rebuilt from the repository and the inputs, in a fixed order. What is not code is the tenants' data, and the states. This guide covers what the reference owns ([ADR-0012](../adr/0012-resilience-scope.md)); restoring the tenants' data is theirs, through the backup integration point.
+The architecture is code: after the loss of a project, a stack, a region or the whole cloud, it is rebuilt from the repository and the inputs, in a fixed order. What is not code is the tenants' data, and the states. This guide covers what the landing zone owns ([ADR-0012](../adr/0012-resilience-scope.md)); restoring the tenants' data is theirs, through the backup integration point.
 
 With [`lz`](../../tools/landing-zone/README.md), the order below is that of `lz deploy`: with the states and `landing-zone.toml` kept outside the cloud, the rebuild is `lz deploy landing-zone.toml` again, which recreates what is missing.
 

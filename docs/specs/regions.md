@@ -5,7 +5,7 @@
 
 ## Problem
 
-A deployment of the reference lives in one region: its planes, routers, load balancers and their amphorae are regional in Neutron and Octavia. An organisation that runs in several regions, or that wants a second region to fail over to, has no way today to join the shared services and tenants of one region to those of another with the same roles and checks.
+A deployment of the landing zone lives in one region: its planes, routers, load balancers and their amphorae are regional in Neutron and Octavia. An organisation that runs in several regions, or that wants a second region to fail over to, has no way today to join the shared services and tenants of one region to those of another with the same roles and checks.
 
 ## Goal
 

@@ -585,7 +585,7 @@ def probes(listed, prober):
 def generic_rows(d, args):
     """The rows the rules expect of the members under test (publication, between members, internal
     services, observability, the way out): the same rules as lz check, here with the members of
-    the reference scenario read from the arguments."""
+    the test scenario read from the arguments."""
     rules = isolation_rules()
     Member = rules.Member
     members = [

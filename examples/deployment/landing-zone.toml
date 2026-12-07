@@ -40,7 +40,7 @@ receiver = "https://metrics.example.org/api/v1/write"   # the remote write URL o
 # rows = "check-rows.toml"          # [[rows]] from = "shop" (or "local"), to = "10.0.0.5", port = 5432, expected = "closed"
 
 # Tenants consume, shared services offer. Their type says what lz deploys in their project:
-# "vm" or "kubernetes" (a stack of the reference), or "existing" (nothing: lz attaches the
+# "vm" or "kubernetes" (a stack of the landing zone), or "existing" (nothing: lz attaches the
 # project to the planes, for a project you run yourself).
 
 [[tenants]]                         # one block per tenant, each in its own project and state

@@ -91,7 +91,7 @@ if __name__ == "__main__":
 
 
 class InitTest(unittest.TestCase):
-    def test_a_deployment_repository_outside_the_reference(self):
+    def test_a_deployment_repository_outside_the_landing_zone(self):
         target = Path(tempfile.mkdtemp()) / "my-landing-zone"
         written = deployment.init(target)
         self.assertIn("shop.tfvars", written)

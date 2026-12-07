@@ -7,7 +7,7 @@
 
 Many private OpenStack clouds, in companies and at network operators, do not let projects build their own network. The operator gives each project a **segment**: a provider network (often a VLAN) with its subnet, whose gateway is the operator's router or firewall, outside the project. Projects have no router of their own, or no right to create one. Traffic between projects, to shared services and to the Internet goes through that gateway: the path is forced by the topology, and the operator's firewall decides what passes.
 
-The reference cannot be deployed on such a cloud. Every tenant stack creates its network and its routers: one router per plane, a transit router holding the subnet's gateway ([ADR-0013](../adr/0013-plane-routes-on-a-transit-router.md)), an egress or public router. The two kinds of planes of [ADR-0004](../adr/0004-planes-and-isolation.md) both assume a router in the tenant's project.
+The landing zone cannot be deployed on such a cloud. Every tenant stack creates its network and its routers: one router per plane, a transit router holding the subnet's gateway ([ADR-0013](../adr/0013-plane-routes-on-a-transit-router.md)), an egress or public router. The two kinds of planes of [ADR-0004](../adr/0004-planes-and-isolation.md) both assume a router in the tenant's project.
 
 This is not the design set aside in [How a tenant joins a plane](../concepts/plane-attachment.md#the-alternative-not-used-ports-of-the-instances-on-the-planes): there, instances get one port per plane on networks shared by every tenant. Here, each project keeps a single segment of its own, and the planes are destinations reached through the operator's gateway.
 
@@ -20,11 +20,11 @@ The same stacks deploy on a cloud that gives each project a segment:
 - isolation between projects is **enforced by the operator's topology and firewall**; the security groups of every target stay, as a second line ([ADR-0004](../adr/0004-planes-and-isolation.md), D4);
 - the isolation test runs unchanged and becomes an **independent check of what the operator's firewall lets through**.
 
-Out of scope: configuring the operator's firewall or routers (level 1, [ADR-0003](../adr/0003-scope-and-boundary.md)); creating the segments, which needs administrator rights; a firewall run by the reference.
+Out of scope: configuring the operator's firewall or routers (level 1, [ADR-0003](../adr/0003-scope-and-boundary.md)); creating the segments, which needs administrator rights; a firewall run by the landing zone.
 
-## What the reference brings on this kind of cloud
+## What the landing zone brings on this kind of cloud
 
-The network isolation belongs to the operator. What the reference adds is everything above it, the same as on the other clouds:
+The network isolation belongs to the operator. What the landing zone adds is everything above it, the same as on the other clouds:
 
 | Design area | On a cloud of segments |
 |---|---|
@@ -50,13 +50,13 @@ The network isolation belongs to the operator. What the reference adds is everyt
 
 ## Why several planes
 
-The reference keeps one plane per purpose: what does not join a plane has no path to it (a private tenant has no route to the publication plane; the entry point and the receiver none to the internal services), and each plane has its own shared services and admission rules ([architecture](../concepts/architecture.md#topology)). On a cloud of segments, the operator's firewall keeps the planes apart: for each plane, it lets through only the roles of [ADR-0004](../adr/0004-planes-and-isolation.md) D2, from the tenants to the plane's shared services and from those services to the tenants, never from one tenant to another, and it gives a segment no path to a plane the project does not join. The planes contract states it, and the isolation test checks it. On routed operator planes, delivered with this mode, the operator's routing domains do the same: without them, the tenants of one address scope reach each other at layer 3, and only the security groups keep them apart.
+The landing zone keeps one plane per purpose: what does not join a plane has no path to it (a private tenant has no route to the publication plane; the entry point and the receiver none to the internal services), and each plane has its own shared services and admission rules ([architecture](../concepts/architecture.md#topology)). On a cloud of segments, the operator's firewall keeps the planes apart: for each plane, it lets through only the roles of [ADR-0004](../adr/0004-planes-and-isolation.md) D2, from the tenants to the plane's shared services and from those services to the tenants, never from one tenant to another, and it gives a segment no path to a plane the project does not join. The planes contract states it, and the isolation test checks it. On routed operator planes, delivered with this mode, the operator's routing domains do the same: without them, the tenants of one address scope reach each other at layer 3, and only the security groups keep them apart.
 
 ## Dependencies and order
 
-Depends on the egress and exposure inputs of the [ADR-0016](../adr/0016-network-services-and-edge-by-level.md) (`exposure = "none"`, `egress`), and on the bench's step 2, with `cloud-baseline` `v0.2`. The reference does not depend on `cloud-baseline` in its code: it adopts the segments by name, whoever creates them (`cloud-baseline`, the operator's own tooling or by hand); `cloud-baseline` is how the bench creates them. Delivered in `v0.7` with the routed operator planes: same profile (`private-cloud`, [ADR-0014](../adr/0014-profiles.md)), same bench, same dependency.
+Depends on the egress and exposure inputs of the [ADR-0016](../adr/0016-network-services-and-edge-by-level.md) (`exposure = "none"`, `egress`), and on the bench's step 2, with `cloud-baseline` `v0.2`. The landing zone does not depend on `cloud-baseline` in its code: it adopts the segments by name, whoever creates them (`cloud-baseline`, the operator's own tooling or by hand); `cloud-baseline` is how the bench creates them. Delivered in `v0.7` with the routed operator planes: same profile (`private-cloud`, [ADR-0014](../adr/0014-profiles.md)), same bench, same dependency.
 
-0. **The bench carries the reference first.** The reference has never run on the bench, and `cloud-baseline` has never fed it. The bench's step 2 does that before anything new: Octavia, then the reference in gateway mode on the operator planes created by `cloud-baseline` (VM tenants, isolation test), with `cloud-baseline` `v0.2` (Octavia's objects). A failure of the new mode is then not mixed with a failure of the bench or of the contract between the two repositories.
+0. **The bench carries the landing zone first.** The landing zone has never run on the bench, and `cloud-baseline` has never fed it. The bench's step 2 does that before anything new: Octavia, then the landing zone in gateway mode on the operator planes created by `cloud-baseline` (VM tenants, isolation test), with `cloud-baseline` `v0.2` (Octavia's objects). A failure of the new mode is then not mixed with a failure of the bench or of the contract between the two repositories.
 1. `shared/planes`: the `segment` kind, the adoption of segments, the checks of ranges; the planes contract gains a section for segments.
 2. `vm` and the private tenant on an adopted segment; the operator's gateway as a test fixture on the bench; isolation test.
 3. Entry point and publication on segments, with and without translation by the gateway.

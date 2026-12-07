@@ -21,7 +21,7 @@ The choices behind them:
 
 ## Demonstration mode
 
-Without `certificates`, the tenant serves a **self-signed certificate**, and every plan warns *certificates not set: self-signed certificate, for evaluation only*. Clients must skip verification (`curl -k`). Use it to evaluate the reference, never in production.
+Without `certificates`, the tenant serves a **self-signed certificate**, and every plan warns *certificates not set: self-signed certificate, for evaluation only*. Clients must skip verification (`curl -k`). Use it to evaluate the landing zone, never in production.
 
 ## With the organisation's authority
 
@@ -45,7 +45,7 @@ certificates = {
 }
 ```
 
-The tenant must reach the authority and the DNS server: in the reference, they are shared services of the internal services plane, which the tenant joins through its entry in `shared/planes`. Clients trust the authority's root, distributed by the organisation. This is the path the reference tests, with the [test ACME authority](../../tests/fixtures/acme/README.md).
+The tenant must reach the authority and the DNS server: in the landing zone, they are shared services of the internal services plane, which the tenant joins through its entry in `shared/planes`. Clients trust the authority's root, distributed by the organisation. This is the path the landing zone tests, with the [test ACME authority](../../tests/fixtures/acme/README.md).
 
 ## With Let's Encrypt
 
@@ -56,7 +56,7 @@ The same input, with Let's Encrypt's directory and no `ca_bundle`. Start with th
 | Staging (certificates not trusted, generous limits) | `https://acme-staging-v02.api.letsencrypt.org/directory` |
 | Production | `https://acme-v02.api.letsencrypt.org/directory` |
 
-Points of attention, outside the reference itself:
+Points of attention, outside the landing zone itself:
 
 - **The zone must resolve publicly**, or `_acme-challenge.<name>` must be a CNAME to a public zone; leave `resolvers` empty.
 - **Rate limits**: at most 5 certificates per week for the same set of names. Each `vm` instance requests its own: many instances, or frequent replacements, need central issuance.

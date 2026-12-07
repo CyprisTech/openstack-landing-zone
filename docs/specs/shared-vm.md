@@ -5,11 +5,11 @@
 
 ## Problem
 
-Only Kubernetes has a stack for shared services. Many services an organisation offers its tenants on the internal services plane run on virtual machines: a database, a directory, an artifact repository, a license server. An adopter today writes that stack alone, or declares the project `existing` and keeps its admission, names and certificates outside the landing zone. The reference's own test uses a fixture, `tests/fixtures/internal-service`, with one instance in one zone and an HTTP server on port 8080: it proves the admission, not a service one would run.
+Only Kubernetes has a stack for shared services. Many services an organisation offers its tenants on the internal services plane run on virtual machines: a database, a directory, an artifact repository, a license server. An adopter today writes that stack alone, or declares the project `existing` and keeps its admission, names and certificates outside the landing zone. The landing zone's own test uses a fixture, `tests/fixtures/internal-service`, with one instance in one zone and an HTTP server on port 8080: it proves the admission, not a service one would run.
 
 ## Goal
 
-A stack `stacks/shared/vm` for a shared service on virtual machines, with the same contract as the shared cluster: an attachment with role `shared` on the internal services plane, the consumers admitted by their addresses and nobody else, one address per service, names in the internal zone, certificates from an ACME directory, the metrics agent. The adopter brings the workload; the stack brings what the landing zone requires around it. `lz` deploys it as a shared service of type `vm`, and the reference scenario uses it in place of the fixture, which is removed.
+A stack `stacks/shared/vm` for a shared service on virtual machines, with the same contract as the shared cluster: an attachment with role `shared` on the internal services plane, the consumers admitted by their addresses and nobody else, one address per service, names in the internal zone, certificates from an ACME directory, the metrics agent. The adopter brings the workload; the stack brings what the landing zone requires around it. `lz` deploys it as a shared service of type `vm`, and the test scenario uses it in place of the fixture, which is removed.
 
 Out of scope: running the workload (backups, replication, upgrades of the database are the service's, as for the shared cluster, ADR-0010 D4); a service exposed on publication (that is a tenant of `stacks/tenants/vm`); layer 7 routing between several services on one address (one stack per service).
 
@@ -23,7 +23,7 @@ Out of scope: running the workload (backups, replication, upgrades of the databa
 6. **Certificates.** `certificates`, as in `stacks/tenants/vm` (ADR-0008): each instance obtains a certificate for the domains of the services with lego through DNS-01, written to `/etc/shared-service/tls/` for the workload, renewed by a timer that runs `tls_reload` (a command of the workload); `null` is the demonstration mode, self-signed, with the warning at every plan. The service terminates TLS itself: the load balancer passes TCP through.
 7. **Egress.** `egress`: `router` (its own egress router), `shared` (through the shared egress, ADR-0016, D1) or `none` (an image that holds the workload already, without certificates: lego is installed from its release archive).
 8. **Outputs.** `services` (each service and its address and ports), `domains`, `dns_records`, `sources` (the service's addresses on each plane, for the admission rules of what it calls), `instances`, `bastion`: the names of the shared cluster's outputs where they mean the same.
-9. **`lz`.** Type `vm` accepted for a shared service; `service-<name>` gives it its attachment, the receiver, the certificates and the consumers' `internal_sources`, and waits for its instances. The reference scenario declares `internal` (`type = "vm"`, two instances, two zones when the test cloud has them, consumer `published`), removes `tests/fixtures/internal-service`, and the isolation test reads the address from the `services` output.
+9. **`lz`.** Type `vm` accepted for a shared service; `service-<name>` gives it its attachment, the receiver, the certificates and the consumers' `internal_sources`, and waits for its instances. The test scenario declares `internal` (`type = "vm"`, two instances, two zones when the test cloud has them, consumer `published`), removes `tests/fixtures/internal-service`, and the isolation test reads the address from the `services` output.
 
 ## Dependencies and order
 
@@ -31,14 +31,14 @@ Stacked on `lz deploy` (issue #40). Steps, each delivered and tested on its own:
 
 1. The stack, with its `tofu test` mocks (spread over zones, one or several instances, admission, records, demonstration mode) and its README.
 2. `lz`: type `vm` for shared services, the example configuration, unit tests.
-3. The reference scenario on the stack, the fixture removed, the docs that name it (test procedure, isolation matrix, architecture); a campaign in both modes.
+3. The test scenario on the stack, the fixture removed, the docs that name it (test procedure, isolation matrix, architecture); a campaign in both modes.
 
 ## Proposed decisions
 
 No new ADR: each choice applies a decision already taken to virtual machines.
 
 - One address per service, a load balancer only when there are several instances (ADR-0006, D1), rather than always a load balancer: a single instance costs no amphora, as a `vm` tenant.
-- The workload as cloud-init parts, rather than a variable per service type (database, directory): the reference stays at level 2 (ADR-0003); the workload is the adopter's.
+- The workload as cloud-init parts, rather than a variable per service type (database, directory): the landing zone stays at level 2 (ADR-0003); the workload is the adopter's.
 - TLS terminated by the service (ADR-0008, D5), the load balancer in TCP: the consumer checks the service's certificate, and a service that is not HTTP (a database, LDAP) gets it too.
 
 ## Settled questions

@@ -1,6 +1,6 @@
 # Connecting two tenants
 
-Tenants are isolated from each other: the isolation test checks that no tenant reaches another. When two tenants do need to talk — the equivalent of VPC peering on other clouds — there are two ways. This page explains both and when to use each. It is a pattern, not a part of the design: tenants never reach each other in this reference.
+Tenants are isolated from each other: the isolation test checks that no tenant reaches another. When two tenants do need to talk — the equivalent of VPC peering on other clouds — there are two ways. This page explains both and when to use each. It is a pattern, not a part of the design: tenants never reach each other in this landing zone.
 
 ## First choice: a shared service
 

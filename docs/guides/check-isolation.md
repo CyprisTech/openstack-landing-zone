@@ -11,7 +11,7 @@ lz check landing-zone.toml
 
 `lz` produces the rows from the members of your configuration and the outputs of their stacks ([the rules](../reference/isolation-matrix.md#the-rules-of-every-deployment)), then probes each one from the machine running it and from an instance of each member, through its bastion. A member of type `existing` is a target at the addresses it declares (`probe_addresses`), and a source if it says how to reach it (`probe = { jump, host }`). Rows of your own, such as a database port that only one tenant may reach, go in a file named by `[check] rows`. The rows and their result are kept in `isolation-rows.json` of the work directory.
 
-By hand, with the stacks of the reference scenario: the sections below.
+By hand, with the stacks of the test scenario: the sections below.
 
 ## When to run it
 

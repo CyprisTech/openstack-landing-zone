@@ -1,12 +1,12 @@
 # How a tenant joins a plane
 
-A plane is a network shared by several projects, any number of them, each with its own purpose; in the reference scenario, publication, observability and internal services. This page explains how a cloud gives networks to its projects, the two ways a tenant joins a plane today (a router's gateway on a network of the operator, an interface on a network of a hub), what each means for addresses, routing and isolation, and why ports of the instances directly on the planes are not used. A third way, adopting a segment of the operator, comes in `v0.7`. The decision is [ADR-0004](../adr/0004-planes-and-isolation.md).
+A plane is a network shared by several projects, any number of them, each with its own purpose; in the test scenario, publication, observability and internal services. This page explains how a cloud gives networks to its projects, the two ways a tenant joins a plane today (a router's gateway on a network of the operator, an interface on a network of a hub), what each means for addresses, routing and isolation, and why ports of the instances directly on the planes are not used. A third way, adopting a segment of the operator, comes in `v0.7`. The decision is [ADR-0004](../adr/0004-planes-and-isolation.md).
 
 ## How your cloud gives you networks
 
-There is no single way an OpenStack cloud gives networks to its projects. Three designs coexist on private clouds, and a fourth situation is the one of a project with a member role only. The reference keeps the same architecture above the network in each of them (exposure, observability, certificates, Kubernetes, administration, the isolation test); only the way a tenant joins the planes changes, and only `shared/planes` and the attachment carry the difference.
+There is no single way an OpenStack cloud gives networks to its projects. Three designs coexist on private clouds, and a fourth situation is the one of a project with a member role only. The landing zone keeps the same architecture above the network in each of them (exposure, observability, certificates, Kubernetes, administration, the isolation test); only the way a tenant joins the planes changes, and only `shared/planes` and the attachment carry the difference.
 
-| How the cloud gives networks | Plane mode of the reference | Status |
+| How the cloud gives networks | Plane mode of the landing zone | Status |
 |---|---|---|
 | **Segments of the operator**: one segment (VLAN) per project, its gateway on the operator's firewall, no router in the project; the classic design of private clouds built on provider networks | `segment`: the tenant adopts its segment and creates no router; the planes are ranges routed by the operator ([spec](../specs/operator-segments.md)) | `v0.7` |
 | **Self-service with translation**: tenant routers, the operator's external networks, source NAT and floating IPs; OpenStack's default design | `gateway`, `nat = true` (mode 1 below) | delivered |
@@ -90,7 +90,7 @@ There is no route between two tenants, but a tenant may serve another: the provi
 
 ## What isolates tenants, in both modes
 
-The absence of a route is not a security boundary: a tenant controls its own router and could add a route towards another tenant's range. What blocks it is the **security groups of the target**, which admit only the entry point (on service addresses), their own load balancer, their bastion or the administrators. The isolation test checks it in both modes: a row "tenant → other tenant: closed" must stay closed whatever routes a tenant adds. Verified on the reference cloud: a tenant that routes to another through the transit router still reaches none of its ports. On a cloud of segments (`v0.7`), the operator's topology and firewall come first, and the security groups stay as a second line.
+The absence of a route is not a security boundary: a tenant controls its own router and could add a route towards another tenant's range. What blocks it is the **security groups of the target**, which admit only the entry point (on service addresses), their own load balancer, their bastion or the administrators. The isolation test checks it in both modes: a row "tenant → other tenant: closed" must stay closed whatever routes a tenant adds. Verified on the landing zone cloud: a tenant that routes to another through the transit router still reaches none of its ports. On a cloud of segments (`v0.7`), the operator's topology and firewall come first, and the security groups stay as a second line.
 
 ## The alternative not used: ports of the instances on the planes
 

@@ -9,14 +9,14 @@
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/CyprisTech/openstack-landing-zone?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/CyprisTech/openstack-landing-zone)
 [![OpenSSF Best Practices](https://img.shields.io/cii/level/16343?label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/16343)
 
-A landing zone for OpenStack: a reference architecture, with deployable OpenTofu and Terraform code, for organising the projects of an organisation on an OpenStack cloud. Each tenant and each shared service has its own project. They meet on shared networks by role (planes), joined through a hub or provided by the cloud operator, and are published either behind a shared HTTPS entry point or directly on their own public address. Isolation rules are stated as a matrix and checked by a test you run on your own deployment.
+A landing zone for OpenStack that you deploy with OpenTofu or Terraform and its tool, `lz`, to organise the projects of an organisation on an OpenStack cloud; its design is documented and argued, decision by decision. Each tenant and each shared service has its own project. They meet on shared networks by role (planes), joined through a hub or provided by the cloud operator, and are published either behind a shared HTTPS entry point or directly on their own public address. Isolation rules are stated as a matrix and checked by a test you run on your own deployment.
 
-The reference deploys two types of tenant, each in its own project:
+The landing zone deploys two types of tenant, each in its own project:
 
 - **Virtual machines** behind their own load balancer, spread over hosts and availability zones. The certificates of their domains are obtained and renewed at the tenant's entry, and every inbound and outbound flow is declared and filtered.
 - **Kubernetes clusters** created with Cluster API. The cloud controller manager drives their OpenStack load balancers, and applications are published through the Gateway API, with their certificates managed in the cluster.
 
-A tenant's services have one audience: the Internet directly, the Internet through the central entry point, or nobody (a private tenant). Services for the other tenants are shared services, in projects of their own, with a stack of their own: on the internal services plane they provide (role `shared`) and the tenants consume, the declared consumers only; for example a Kubernetes cluster for shared services. The plane itself belongs to the hub, or to the cloud operator. The reference works inside its projects with the `member` and `load-balancer_member` roles, on a private, public or sovereign cloud.
+A tenant's services have one audience: the Internet directly, the Internet through the central entry point, or nobody (a private tenant). Services for the other tenants are shared services, in projects of their own, with a stack of their own: on the internal services plane they provide (role `shared`) and the tenants consume, the declared consumers only; for example a Kubernetes cluster for shared services. The plane itself belongs to the hub, or to the cloud operator. The landing zone works inside its projects with the `member` and `load-balancer_member` roles, on a private, public or sovereign cloud.
 
 ![Architecture overview: shared services and tenants, each in its own project, meet on shared networks (planes); arrows show who opens each connection](docs/images/architecture-overview.png)
 
@@ -41,7 +41,7 @@ OpenStack provides the building blocks — projects, Neutron networks and router
 
 Each organisation assembles them its own way, often as a few shared networks and hand-written rules, and the isolation they give is rarely tested.
 
-Some providers publish a landing zone for their own cloud, built on their account model and network services. For the other OpenStack clouds, public or private, and for teams that hold a member role only, this repository proposes that layer as a reference: decisions, stacks that pass what each needs through explicit contracts, and a tested scenario. Next to a provider's landing zone, it organises the projects inside; the provider's keeps accounts, identity and central inspection.
+Some providers publish a landing zone for their own cloud, built on their account model and network services. For the other OpenStack clouds, public or private, and for teams that hold a member role only, this repository provides that layer, ready to deploy: argued decisions, stacks that pass what each needs through explicit contracts, a deployment tool and a tested scenario. Next to a provider's landing zone, it organises the projects inside; the provider's keeps accounts, identity and central inspection.
 
 ## Terms
 
@@ -57,9 +57,9 @@ The other terms (service address, ingress, integration point, region, site, clou
 
 ## Design areas
 
-The design areas of a landing zone, and the answer of this reference to each. The decisions are recorded in [ADRs](docs/adr/README.md); [Status](#status) gives the release that delivers each area.
+The design areas of a landing zone, and the answer of this landing zone to each. The decisions are recorded in [ADRs](docs/adr/README.md); [Status](#status) gives the release that delivers each area.
 
-| Design area | Question | Answer of this reference |
+| Design area | Question | Answer of this landing zone |
 |---|---|---|
 | Resource organisation | How are the projects organised? | One project per tenant, per shared service, and a hub project for the shared networks ([ADR-0003](docs/adr/0003-scope-and-boundary.md)) |
 | Network topology and connectivity | How do isolated projects reach common networks and services? | Shared networks (*planes*), any number, provided by the cloud operator or built with a member role; each project provides or consumes on each plane, and routes follow from these roles. Several regions are joined by an encrypted overlay between their hubs ([ADR-0004](docs/adr/0004-planes-and-isolation.md), [ADR-0003](docs/adr/0003-scope-and-boundary.md) D2) |
@@ -70,7 +70,7 @@ The design areas of a landing zone, and the answer of this reference to each. Th
 | Identity and access | Who administers what, from where? | One least-privilege credential per stack and project; bastions and APIs open to named administrator addresses only ([ADR-0005](docs/adr/0005-stacks-contracts-and-access.md)) |
 | Resilience and continuity | What survives the loss of a host, a zone, a site? | Instances, Kubernetes nodes and volumes spread over hosts and the zones you give; a site per region with its own entry point, ready for a failover by DNS that you run; the architecture rebuilt from code and protected states; tenant data backed up through an integration point. The placement is tested, the failover is yours ([resilience](docs/concepts/architecture.md#resilience-and-continuity)) |
 | Automation | How is it all described and changed? | Independent stacks, one state and one credential each, contracts passed as outputs, a tested procedure, a GitOps pipeline as an integration point ([ADR-0005](docs/adr/0005-stacks-contracts-and-access.md)) |
-| Workload platforms | What runs in a project? | Virtual machines, or Kubernetes created with Cluster API, both in the same isolation model. The reference owns what the landing zone requires of the cluster lifecycle; upgrades and scaling are Cluster API's ([ADR-0003](docs/adr/0003-scope-and-boundary.md) D3, [ADR-0002](docs/adr/0002-platform-kubernetes.md), [ADR-0009](docs/adr/0009-kubernetes-lifecycle.md)) |
+| Workload platforms | What runs in a project? | Virtual machines, or Kubernetes created with Cluster API, both in the same isolation model. The landing zone owns only what it requires of the cluster lifecycle; upgrades and scaling are Cluster API's ([ADR-0003](docs/adr/0003-scope-and-boundary.md) D3, [ADR-0002](docs/adr/0002-platform-kubernetes.md), [ADR-0009](docs/adr/0009-kubernetes-lifecycle.md)) |
 | Governance, identity federation, cost | Quotas, single sign-on, budgets | Level 1, not in this repository: projects, quotas and roles through [`cloud-baseline`](https://github.com/CyprisTech/terraform-openstack-cloud-baseline) on a private cloud, or the provider's IAM on a public one; single sign-on and budgets are yours ([scope](#scope)) |
 
 ## Principles
@@ -80,12 +80,12 @@ The design areas of a landing zone, and the answer of this reference to each. Th
 - **What a tenant exposes and reaches is declared.** Its published domains are a reviewed change of the entry point, its egress is a list of names, and a service opens to the consumers listed in its inputs.
 - **Isolation is enforced at each target and verified.** Routes and address translation are not a security boundary; security groups are. An executable test probes the [isolation matrix](docs/reference/isolation-matrix.md), allowed and refused flows, a hostile route included: run it after each change.
 - **Connections go one way.** The entry point connects to a tenant's service address; tenants connect to the shared services they use (egress, resolvers, internal services) and push their metrics. Nothing else connects into a tenant, except the administration sources, to its bastion and its Kubernetes API.
-- **The reference deploys what the landing zone needs, not the platform.** The entry point, the shared egress and the agents that push metrics are part of it. Platform services (metrics and log receivers, secrets, backups, GitOps) plug into documented [integration points](docs/reference/integration-points.md), with the tools you choose.
+- **The landing zone deploys what it needs, not the platform.** The entry point, the shared egress and the agents that push metrics are part of it. Platform services (metrics and log receivers, secrets, backups, GitOps) plug into documented [integration points](docs/reference/integration-points.md), with the tools you choose.
 - **Works inside its projects with the `member` and `load-balancer_member` roles.** The projects, and the operator planes of the gateway mode, come from the cloud operator or from [`cloud-baseline`](https://github.com/CyprisTech/terraform-openstack-cloud-baseline). Designed for private, public and sovereign clouds; the public cloud profile is tested from `v0.7`.
 
 ## How it fits together
 
-The [overview](#openstack-landing-zone) at the top shows how the parts fit together. Arrows show who opens the connection: the entry point reaches the tenants' service addresses through the publication plane, the tenants push to the receivers and call the internal services through the other planes, and nothing on a plane opens a connection into a tenant. Each tenant joins only the planes it needs. The planes shown are those of the reference scenario; the [architecture](docs/concepts/architecture.md) details each part.
+The [overview](#openstack-landing-zone) at the top shows how the parts fit together. Arrows show who opens the connection: the entry point reaches the tenants' service addresses through the publication plane, the tenants push to the receivers and call the internal services through the other planes, and nothing on a plane opens a connection into a tenant. Each tenant joins only the planes it needs. The planes shown are those of the test scenario; the [architecture](docs/concepts/architecture.md) details each part.
 
 ## What the repository contains
 
@@ -94,7 +94,7 @@ The [overview](#openstack-landing-zone) at the top shows how the parts fit toget
 | Decisions | [ADRs](docs/adr/README.md), [trade-offs](docs/concepts/trade-offs.md), [who it is for](docs/concepts/audiences.md) | read, challenge, adapt |
 | Building blocks | [`stacks/shared/planes`](stacks/shared/planes/README.md) (any planes, a role per plane, provided or built), [`modules/`](modules) (joining a plane, admission rules, bastion, metrics agent, ACME client, [Kubernetes cluster](modules/kubernetes-cluster/README.md)) | use as they are |
 | Deployment tool | [`lz`](tools/landing-zone/README.md): deploys a landing zone from one configuration file, and plans, upgrades and tears it down; Terraform applies each stack ([ADR-0018](docs/adr/0018-deployment-tool.md)) | deploy, upgrade, check |
-| Reference scenario | Three planes (publication, observability, internal services); a shared entry point; a metrics receiver and an internal service, test fixtures that stand in for yours; the [shared cluster](stacks/shared/kubernetes/README.md) (a Kubernetes cluster for shared services), whose services are demonstrated, not operated; two tenant types: [`vm`](stacks/tenants/vm/README.md), as a web tenant behind the entry point and a private tenant with neither exposure nor egress, and [`kubernetes`](stacks/tenants/kubernetes/README.md); the [isolation test](docs/guides/check-isolation.md) | deploy as a working example, then adapt or extend |
+| Test scenario | Three planes (publication, observability, internal services); a shared entry point; a metrics receiver and an internal service, test fixtures that stand in for yours; the [shared cluster](stacks/shared/kubernetes/README.md) (a Kubernetes cluster for shared services), whose services are demonstrated, not operated; two tenant types: [`vm`](stacks/tenants/vm/README.md), as a web tenant behind the entry point and a private tenant with neither exposure nor egress, and [`kubernetes`](stacks/tenants/kubernetes/README.md); the [isolation test](docs/guides/check-isolation.md) | deploy as a working example, then adapt or extend |
 
 `stacks/shared` holds what the landing zone provides to the tenants: the connectivity (`planes`) and the services (`entry-point`, `egress`, `kubernetes`, `vm`); `stacks/tenants`, the tenants, each in its own project.
 
@@ -131,24 +131,24 @@ Every stack describes its project with the [terraform-openstack-tenant](https://
 
 ## Scope
 
-The reference owns how the projects are organised, connected, exposed and kept available. The cloud foundation below, the platform services and the workloads above, and what joins from outside connect to it at a stated place ([ADR-0003](docs/adr/0003-scope-and-boundary.md)).
+The landing zone owns how the projects are organised, connected, exposed and kept available. The cloud foundation below, the platform services and the workloads above, and what joins from outside connect to it at a stated place ([ADR-0003](docs/adr/0003-scope-and-boundary.md)).
 
 | Layer | What it does | Who owns it | Here |
 |---|---|---|---|
 | Deploying OpenStack | installs, upgrades and runs the cloud's services (Nova, Neutron, Octavia…) | the cloud's operator, with a deployment tool | no |
 | 1. Cloud foundation | what the projects get from the cloud: projects, quotas, roles, flavors, images, external networks | the cloud's operator, or the customer through the provider's IAM | no: consumed |
-| **2. Multi-tenant architecture (the landing zone)** | how the projects are organised, connected, exposed and kept available | the platform architect | **yes** |
+| **2. The landing zone (multi-tenant architecture)** | how the projects are organised, connected, exposed and kept available | the platform architect | **yes** |
 | 3. Platform services | metrics, logs, audit, backups, secrets, with their own tools | the platform or operations team | no: connected at integration points |
 | 4. Workloads | what the tenants run | each tenant | no |
 
-![What the reference owns (level 2, multi-tenant architecture) and what connects to it: the cloud foundation below, platform services and workloads above through integration points, on-premises networks, an inspection firewall, a WAF and other clouds or regions on the sides](docs/images/scope.png)
+![What the landing zone owns (level 2) and what connects to it: the cloud foundation below, platform services and workloads above through integration points, on-premises networks, an inspection firewall, a WAF and other clouds or regions on the sides](docs/images/scope.png)
 
-For each need outside it, where it connects: [who it is for](docs/concepts/audiences.md#outside-the-reference-compatible-with-it). For a single project of instances, use [terraform-openstack-tenant](https://github.com/CyprisTech/terraform-openstack-tenant) and its examples directly. A Kubernetes cluster comes with this reference ([`stacks/tenants/kubernetes`](stacks/tenants/kubernetes/README.md), built on [`modules/kubernetes-cluster`](modules/kubernetes-cluster/README.md)), published through the entry point or directly.
+For each need outside it, where it connects: [who it is for](docs/concepts/audiences.md#outside-the-landing-zone-compatible-with-it). For a single project of instances, use [terraform-openstack-tenant](https://github.com/CyprisTech/terraform-openstack-tenant) and its examples directly. A Kubernetes cluster comes with this landing zone ([`stacks/tenants/kubernetes`](stacks/tenants/kubernetes/README.md), built on [`modules/kubernetes-cluster`](modules/kubernetes-cluster/README.md)), published through the entry point or directly.
 
 ## Getting started
 
 - [Getting started](docs/getting-started/README.md): one path for every cloud; only the configuration of the planes differs. About 20 minutes with the entry point and a `vm` tenant.
-- To see it first: [`lz try`](tools/landing-zone/README.md#try-the-reference) deploys the reference's own scenario, with its test fixtures, on test projects.
+- To see it first: [`lz try`](tools/landing-zone/README.md#try-the-landing-zone) deploys the landing zone's own scenario, with its test fixtures, on test projects.
 - [`lz deploy`](tools/landing-zone/README.md) applies that path from one configuration file ([`examples/deployment`](examples/deployment/landing-zone.toml)); or apply the stacks by hand, in the same order.
 
 Two profiles ([ADR-0014](docs/adr/0014-profiles.md)) are tested by the maintainers. They are the same stacks; only a few inputs differ, set in each stack's `terraform.tfvars`:
@@ -247,7 +247,7 @@ With [`lz`](tools/landing-zone/README.md), most of these tasks are a change of `
 
 ## Before production
 
-This is a reference you deploy and run yourself, not an operated platform: nothing runs it for you between two runs of `lz`, and no one commits to its availability. What stays yours:
+This is a landing zone you deploy and run yourself, not an operated platform: nothing runs it for you between two runs of `lz`, and no one commits to its availability. What stays yours:
 
 - **running it**: running `lz` (or the stacks by hand) and following the releases ([upgrade](docs/guides/upgrade.md)); keeping the states and the kubeconfigs safe, since they are the record of the deployment and the administrators' access to the clusters; watching for drift between two runs, which `lz plan` shows and nothing corrects by itself;
 - **the tools** behind the integration points: metrics, logs and audit receivers, backup and secret stores;

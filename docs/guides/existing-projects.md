@@ -1,4 +1,4 @@
-# Bring existing projects into the reference
+# Bring existing projects into the landing zone
 
 Most organisations start with projects that already run: networks, routers, security groups and instances created by hand, by scripts or by another tool, outside any state of this repository. This guide says what to do with them, project by project, and how to do it when there are thousands of objects.
 
@@ -6,7 +6,7 @@ With [`lz`](../../tools/landing-zone/README.md), a project you keep as it is, jo
 
 ## Why move
 
-What a project gains by becoming a tenant of the reference:
+What a project gains by becoming a tenant of the landing zone:
 
 - **Isolation you can prove.** The [isolation test](check-isolation.md) checks every allowed and denied flow after each change, instead of trusting rules nobody reads.
 - **One way in.** Domains are published through the shared entry point (SNI, TLS passthrough): no floating IP per application, no public port opened project by project.
@@ -52,7 +52,7 @@ Thousands of objects are not written by hand, one `import` block each:
 
    terraform-openstack-tenant's stage [`06-takeover`](https://github.com/CyprisTech/terraform-openstack-tenant/tree/main/tests/integration/06-takeover) does exactly this, from the API, on a real cloud.
 4. **Read the plan before applying**: every object imported, nothing created or destroyed. A creation or a replacement means the model does not match the object: correct the generated model, not the object.
-5. **Then run the isolation test** for the project. The test of this repository checks the reference scenario; for a project of your own, add its rows to the [isolation matrix](../reference/isolation-matrix.md) the same way.
+5. **Then run the isolation test** for the project. The test of this repository checks the test scenario; for a project of your own, add its rows to the [isolation matrix](../reference/isolation-matrix.md) the same way.
 
 ## What is not covered
 

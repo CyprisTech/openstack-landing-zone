@@ -3,7 +3,7 @@
 A member is what the configuration declares (a tenant, a shared service, the entry point) with the
 facts its stack gives: its instances and their bastion, its service address, the services it offers.
 The rules below turn them into rows: a source, a target address and port, the expected result and
-the rule that expects it. They hold for any deployment: the reference scenario is one of them.
+the rule that expects it. They hold for any deployment: the test scenario is one of them.
 
 A source is how a probe runs: from the machine running lz ("local"), or from an instance through the
 bastion of its stack ("ssh"). A member without instances (a cluster, a project of type existing that

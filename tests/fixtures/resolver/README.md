@@ -5,7 +5,7 @@ A small instance standing for a **resolver behind a plane** ([ADR-0016](../../..
 - **Unbound** answers the tenants of the plane on port 53 (UDP and TCP): the zones of the landing zone are forwarded to their servers (`forward_zones`), other names are resolved recursively through `egress_network`.
 - On an operator plane (with address translation), its address on the plane is a floating IP of the plane, and it admits queries from the whole plane range; on a hub plane, its own address, and it admits the tenant ranges routed to it.
 
-The reference runs no resolver: this fixture is for the tests only, like [`receiver`](../receiver/README.md). It gets its packages through `egress_network` and is administered through a bastion, like the stacks. Create it after `stacks/shared/planes` and before the tenants that use it.
+The landing zone runs no resolver: this fixture is for the tests only, like [`receiver`](../receiver/README.md). It gets its packages through `egress_network` and is administered through a bastion, like the stacks. Create it after `stacks/shared/planes` and before the tenants that use it.
 
 ```bash
 cat > terraform.tfvars <<'VARS'   # git-ignored

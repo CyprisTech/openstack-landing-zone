@@ -1,6 +1,6 @@
 # Architecture
 
-The living specification of the reference architecture, for the `v1.0` design: topology, data paths, network services, resilience and lifecycle; each part links to the page that details it. The terms are defined in the [README](../../README.md#terms). The decisions behind it are recorded in the [ADRs](../adr/README.md); when the two disagree, the ADR states the intent and this document must be fixed.
+The living specification of the landing zone architecture, for the `v1.0` design: topology, data paths, network services, resilience and lifecycle; each part links to the page that details it. The terms are defined in the [README](../../README.md#terms). The decisions behind it are recorded in the [ADRs](../adr/README.md); when the two disagree, the ADR states the intent and this document must be fixed.
 
 All names are fictional: the organisation is `example.org`, and address ranges are documentation ranges or examples.
 
@@ -19,7 +19,7 @@ Each section starts with its status: **delivered** (the release that brought it,
 
 **Status:** delivered: operator planes in `v0.1`, hub planes in `v0.3`.
 
-Your projects on an OpenStack cloud, **one project per role** ([ADR-0003](../adr/0003-scope-and-boundary.md)): one per tenant, one per shared service (or a project of shared services), and, in each region, a hub project holding the network only when you build the planes yourself, with a member role. Tenants and shared services meet on **planes**: networks shared by several projects for one purpose, which each project joins through its own router ([ADR-0004](../adr/0004-planes-and-isolation.md)). There can be any number of them. The reference scenario has three:
+Your projects on an OpenStack cloud, **one project per role** ([ADR-0003](../adr/0003-scope-and-boundary.md)): one per tenant, one per shared service (or a project of shared services), and, in each region, a hub project holding the network only when you build the planes yourself, with a member role. Tenants and shared services meet on **planes**: networks shared by several projects for one purpose, which each project joins through its own router ([ADR-0004](../adr/0004-planes-and-isolation.md)). There can be any number of them. The test scenario has three:
 
 | Plane | Purpose | Shared services on it (role `shared`) |
 |---|---|---|
@@ -192,7 +192,7 @@ TLS ends in the tenant ([ADR-0006](../adr/0006-exposure.md)); each tenant obtain
 
 **Status:** metrics delivered in `v0.3`; logs and audit events planned in `v0.8` (integration points).
 
-Observability is an integration point ([ADR-0007](../adr/0007-monitoring.md)): the reference states the contract, the receivers are yours. Metrics, logs and audit events follow the same pattern: an agent next to the source pushes through the observability plane; nothing connects into a project.
+Observability is an integration point ([ADR-0007](../adr/0007-monitoring.md)): the landing zone states the contract, the receivers are yours. Metrics, logs and audit events follow the same pattern: an agent next to the source pushes through the observability plane; nothing connects into a project.
 
 ```mermaid
 flowchart LR
@@ -227,19 +227,19 @@ What every tenant needs from the network, split by level ([ADR-0016](../adr/0016
 
 | Service | Design |
 |---|---|
-| Name resolution | Not run by the reference. The resolvers come from Neutron's DHCP (the operator's), through the tenant's egress, or from a resolver behind a plane the tenant joins (the operator's, the organisation's DNS, a platform team's), given as `dns_nameservers` ([planes contract](../reference/planes-contract.md)) |
+| Name resolution | Not run by the landing zone. The resolvers come from Neutron's DHCP (the operator's), through the tenant's egress, or from a resolver behind a plane the tenant joins (the operator's, the organisation's DNS, a platform team's), given as `dns_nameservers` ([planes contract](../reference/planes-contract.md)) |
 | Internal names | The stacks that publish names, the entry point (`public_dns`) and the shared cluster (`internal_zone`), write their records in Designate with `dns = "designate"`, the default, or none with `dns = "output"`; both give them as the `dns_records` output, keyed `"<name> <type>"`, each `{ zone, name, type, ttl, records }`, to publish in another DNS with a `for_each` of its record resource |
 | Name resolution in the clusters | CoreDNS forwards to the resolvers of the nodes, those of the subnet; no stub zone by default. A private zone that the cloud's resolvers do not resolve is a setting of the platform team's CoreDNS (level 3), not delivered |
 | Time | From the cloud: instances on KVM follow the hypervisor's clock (kvm-clock). A workload that needs NTP-grade accuracy brings its own time servers |
 | Packages and images | An [integration point](../reference/integration-points.md#name-resolution-time-and-package-mirrors): mirrors and registry caches of the platform teams, reachable on a plane by tenants without Internet access, such as a private tenant |
 | Egress to the Internet | Declared per tenant: `none`, `router` (a router to an egress network in the tenant's own project) or `shared` (a shared egress of the landing zone that restricts and logs); never by default |
-| IPv6 | IPv4 until `v1.0`: the reference creates no IPv6 subnet, and the isolation test checks that tenants have no routed IPv6. Afterwards, one family per deployment, IPv4 or IPv6 ([ADR-0015](../adr/0015-ipv6.md)) |
+| IPv6 | IPv4 until `v1.0`: the landing zone creates no IPv6 subnet, and the isolation test checks that tenants have no routed IPv6. Afterwards, one family per deployment, IPv4 or IPv6 ([ADR-0015](../adr/0015-ipv6.md)) |
 
 ## Resilience and continuity
 
 **Status:** placement over hosts and zones delivered in `v0.5`, with the rebuild guide; several regions planned in `v0.9`.
 
-The reference places what it deploys; the cloud and the workloads provide the behaviour on a failure, as in the landing zones of the large providers ([ADR-0012](../adr/0012-resilience-scope.md)).
+The landing zone places what it deploys; the cloud and the workloads provide the behaviour on a failure, as in the landing zones of the large providers ([ADR-0012](../adr/0012-resilience-scope.md)).
 
 | Failure | Design | Tested by the maintainers |
 |---|---|---|
@@ -345,7 +345,7 @@ The operations and their order:
 | Rebuild after a loss | [rebuild](../guides/rebuild.md): the same order, from the first lost step |
 | Tear down | [teardown](../guides/teardown.md): Kubernetes clusters first, then the internal services, the tenants, the entry point, the receivers, the planes |
 
-**Who runs them.** [`lz`](../../tools/landing-zone/README.md), the deployment tool of the reference ([ADR-0018](../adr/0018-deployment-tool.md)), runs these operations in this order from one configuration file: `deploy`, `plan`, `upgrade`, `update-clusters`, `teardown`. It is an orchestrator, not a control plane: Terraform applies each stack, the states are the only record, and nothing of `lz` runs in the cloud, so it appears in no diagram of this page. Each operation can also be run by hand, stack by stack, as the guides say.
+**Who runs them.** [`lz`](../../tools/landing-zone/README.md), the deployment tool of the landing zone ([ADR-0018](../adr/0018-deployment-tool.md)), runs these operations in this order from one configuration file: `deploy`, `plan`, `upgrade`, `update-clusters`, `teardown`. It is an orchestrator, not a control plane: Terraform applies each stack, the states are the only record, and nothing of `lz` runs in the cloud, so it appears in no diagram of this page. Each operation can also be run by hand, stack by stack, as the guides say.
 
 ## Kubernetes clusters
 

@@ -35,7 +35,7 @@ Every choice of this architecture has a cost. This document states each one: wha
 **Cost.**
 
 - No L7 features at the edge: no path or header routing, no WAF, no HTTP rate limiting, no HTTP access log. The edge can only limit connections.
-- Each tenant manages its own certificates. The reference uses ACME DNS-01 challenges on the tenant's own zone ([ADR-0006](../adr/0006-exposure.md), D5): they work with several instances and for wildcards, and ask nothing of the entry point, whose port 80 only redirects to HTTPS.
+- Each tenant manages its own certificates. The landing zone uses ACME DNS-01 challenges on the tenant's own zone ([ADR-0006](../adr/0006-exposure.md), D5): they work with several instances and for wildcards, and ask nothing of the entry point, whose port 80 only redirects to HTTPS.
 - Clients that send no SNI cannot be routed.
 - If a backend enables Encrypted Client Hello, the edge only sees the outer, public name and can no longer route on the real one.
 
@@ -43,9 +43,9 @@ Every choice of this architecture has a cost. This document states each one: wha
 
 **Choose it when** you need a WAF, central HTTP policies or L7 routing, and you accept that the edge holds every tenant's private key.
 
-**A WAF without changing the reference:** in the tenant, as the reverse-proxy tier in front of its application instances ([certificates](architecture.md#certificates)); or a tenant exposed directly (`exposure = "public"`) behind the provider's WAF service. In front of the shared entry point, a WAF needs the traffic in clear: that is the alternative above, not an addition.
+**A WAF without changing the landing zone:** in the tenant, as the reverse-proxy tier in front of its application instances ([certificates](architecture.md#certificates)); or a tenant exposed directly (`exposure = "public"`) behind the provider's WAF service. In front of the shared entry point, a WAF needs the traffic in clear: that is the alternative above, not an addition.
 
-**The boundary.** The entry point is level 2: one public address for the domains of many tenants, one place where incoming traffic is restricted and logged, at layer 4. What needs decryption (TLS termination, routing by host or path, a WAF) is level 3: the tenant's, or a platform team's. A shared Gateway API on a Kubernetes cluster, where each tenant declares its routes in its namespace, is the way to give the tenants self-service at layer 7; the reference does not run it ([ADR-0016](../adr/0016-network-services-and-edge-by-level.md)).
+**The boundary.** The entry point is level 2: one public address for the domains of many tenants, one place where incoming traffic is restricted and logged, at layer 4. What needs decryption (TLS termination, routing by host or path, a WAF) is level 3: the tenant's, or a platform team's. A shared Gateway API on a Kubernetes cluster, where each tenant declares its routes in its namespace, is the way to give the tenants self-service at layer 7; the landing zone does not run it ([ADR-0016](../adr/0016-network-services-and-edge-by-level.md)).
 
 ## 2. Health monitors
 
@@ -102,7 +102,7 @@ The Kubernetes case adds two costs: a second header breaks the TLS handshake wit
 
 **Why.** Neutron networks, Octavia load balancers and their amphorae live in one region: a design that spans regions must join them above Neutron. An overlay works on any OpenStack cloud, unlike provider features such as OVHcloud's vRack.
 
-**Cost.** Failover is not instantaneous (DNS TTL), and the passive entry point and the overlay must be kept tested by the deployer: the reference tests the deployment of several sites, not the failover. Stateful data (volumes, databases) is not replicated by the reference: the tenants replicate it, or restore it through the backup integration point, with recovery objectives (RTO, RPO) set per workload; the architecture itself is rebuilt from code ([rebuild](../guides/rebuild.md)).
+**Cost.** Failover is not instantaneous (DNS TTL), and the passive entry point and the overlay must be kept tested by the deployer: the landing zone tests the deployment of several sites, not the failover. Stateful data (volumes, databases) is not replicated by the landing zone: the tenants replicate it, or restore it through the backup integration point, with recovery objectives (RTO, RPO) set per workload; the architecture itself is rebuilt from code ([rebuild](../guides/rebuild.md)).
 
 **Choose active-active when** the downtime of a DNS failover is not acceptable and the tenants' data is replicated: it needs a global load balancing service outside OpenStack.
 
@@ -138,7 +138,7 @@ The Kubernetes case adds two costs: a second header breaks the TLS handshake wit
 
 **Why.** Cluster API handles the lifecycle Terraform handles badly: rolling upgrades, node replacement, scaling. It needs only project-level rights.
 
-**Cost.** Two tools and two states: Terraform for the infrastructure, Cluster API objects for the clusters. Node images must be built and kept current with image-builder. This reference makes the cluster **self-managed** (`clusterctl move`): no management cluster to run, but a broken cluster cannot repair itself; the repair path is to move Cluster API back to a temporary kind cluster (what `delete-cluster.sh` does). The glue between Terraform and Cluster API is a shell script on a bootstrap instance, and the cluster credential is created by an administrator, outside Terraform, so that no secret is in the state.
+**Cost.** Two tools and two states: Terraform for the infrastructure, Cluster API objects for the clusters. Node images must be built and kept current with image-builder. This landing zone makes the cluster **self-managed** (`clusterctl move`): no management cluster to run, but a broken cluster cannot repair itself; the repair path is to move Cluster API back to a temporary kind cluster (what `delete-cluster.sh` does). The glue between Terraform and Cluster API is a shell script on a bootstrap instance, and the cluster credential is created by an administrator, outside Terraform, so that no secret is in the state.
 
 **Choose a dedicated management cluster when** you run several clusters: it manages them all and survives the loss of any one.
 
@@ -146,7 +146,7 @@ The Kubernetes case adds two costs: a second header breaks the TLS handshake wit
 
 **Choose it when** your cloud offers one and its versions and options suit you: you give up control for less to operate.
 
-**One cluster per tenant.** A tenant is a team or a trust boundary, not an application: its cluster carries all of its applications. Sharing a cluster between tenants (namespaces with Capsule, hosted control planes with Kamaji) is a platform choice of level 3, not provided; the reference's shared cluster carries shared services, not the tenants' workloads ([ADR-0010](../adr/0010-kubernetes-shared-services.md)).
+**One cluster per tenant.** A tenant is a team or a trust boundary, not an application: its cluster carries all of its applications. Sharing a cluster between tenants (namespaces with Capsule, hosted control planes with Kamaji) is a platform choice of level 3, not provided; the landing zone's shared cluster carries shared services, not the tenants' workloads ([ADR-0010](../adr/0010-kubernetes-shared-services.md)).
 
 ## 10. Where the planes come from
 
