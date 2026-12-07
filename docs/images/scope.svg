@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 880" width="1600" height="880" font-family="Inter,'Segoe UI',Helvetica,Arial,'DejaVu Sans',sans-serif">
-<title>openstack-multitenant-reference: scope</title>
+<title>openstack-landing-zone: scope</title>
 <desc>Source of scope.png, shown in docs/concepts/audiences.md. After editing this file, render the PNG at twice the size with a headless Chrome or Chromium, from this directory:
 chromium --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1600,880 --screenshot=scope.png scope.svg
 Keep --window-size equal to the width and height of the svg element.</desc>
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker></defs>
 <rect width="1600" height="880" fill="#ffffff"/>
-<text x="60" y="46" font-size="22" fill="#111827" font-weight="bold" text-anchor="start">openstack-multitenant-reference: what it owns, and what connects to it</text>
+<text x="60" y="46" font-size="22" fill="#111827" font-weight="bold" text-anchor="start">openstack-landing-zone: what it owns, and what connects to it</text>
 <text x="60" y="72" font-size="14" fill="#4b5563" font-weight="normal" text-anchor="start">The reference owns level 2. Everything around it stays yours or your provider’s, and connects at a stated place.</text>
 <rect x="340" y="100" width="920" height="92" rx="12" fill="#f9fafb" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
 <text x="358" y="128" font-size="16" fill="#374151" font-weight="bold" text-anchor="start">4. Workloads</text>

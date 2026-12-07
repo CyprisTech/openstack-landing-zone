@@ -282,12 +282,12 @@ First release: layers 20 and 30 of the reference architecture in one site, with 
 - CI on GitHub Actions: `fmt`, `init` and `validate` of every configuration on OpenTofu and Terraform (lowest supported and latest), TFLint, syntax check of the matrix script, gitleaks over the full history. Actions pinned by commit SHA; Dependabot updates.
 - Apache-2.0 license, contribution guide, Code of Conduct, security policy, support page, issue and pull request templates.
 
-[Unreleased]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.6.0...HEAD
-[0.6.0]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.5.1...v0.6.0
-[0.5.1]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.2.1...v0.3.0
-[0.2.1]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/CyprisTech/openstack-multitenant-reference/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/CyprisTech/openstack-multitenant-reference/releases/tag/v0.1.0
+[Unreleased]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/CyprisTech/openstack-landing-zone/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/CyprisTech/openstack-landing-zone/releases/tag/v0.1.0

@@ -9,7 +9,7 @@
 
 ## Reporting a vulnerability
 
-**Do not open a public issue.** Report privately through GitHub's [private vulnerability reporting](https://github.com/CyprisTech/openstack-multitenant-reference/security/advisories/new). If you cannot use it, email [opensource@cypris-tech.com](mailto:opensource@cypris-tech.com).
+**Do not open a public issue.** Report privately through GitHub's [private vulnerability reporting](https://github.com/CyprisTech/openstack-landing-zone/security/advisories/new). If you cannot use it, email [opensource@cypris-tech.com](mailto:opensource@cypris-tech.com).
 
 Please include:
 

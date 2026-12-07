@@ -6,7 +6,7 @@ By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to contribute
 
-- **Report a bug** or **request a feature** with the [issue templates](https://github.com/CyprisTech/openstack-multitenant-reference/issues/new/choose). Problems of the module itself belong to [terraform-openstack-tenant](https://github.com/CyprisTech/terraform-openstack-tenant/issues).
+- **Report a bug** or **request a feature** with the [issue templates](https://github.com/CyprisTech/openstack-landing-zone/issues/new/choose). Problems of the module itself belong to [terraform-openstack-tenant](https://github.com/CyprisTech/terraform-openstack-tenant/issues).
 - **Report test results** on another OpenStack cloud or distribution: what passed, what failed, which part of the [planes contract](docs/reference/planes-contract.md) was hard to meet.
 - **Improve the documentation**: unclear explanations, missing trade-offs, wrong statements.
 - **Submit code**: open an issue first for anything larger than a small fix, so the design can be agreed before you invest time. A change to the architecture (a design area, the planes, the flows, the isolation matrix) needs an [ADR](docs/adr/README.md) and an entry in the [trade-offs](docs/concepts/trade-offs.md).

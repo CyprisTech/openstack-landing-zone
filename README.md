@@ -1,12 +1,12 @@
-# openstack-multitenant-reference
+# openstack-landing-zone
 
-[![CI](https://github.com/CyprisTech/openstack-multitenant-reference/actions/workflows/ci.yml/badge.svg)](https://github.com/CyprisTech/openstack-multitenant-reference/actions/workflows/ci.yml)
+[![CI](https://github.com/CyprisTech/openstack-landing-zone/actions/workflows/ci.yml/badge.svg)](https://github.com/CyprisTech/openstack-landing-zone/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/CyprisTech/openstack-multitenant-reference?sort=semver&label=Release)](https://github.com/CyprisTech/openstack-multitenant-reference/releases)
+[![Latest release](https://img.shields.io/github/v/release/CyprisTech/openstack-landing-zone?sort=semver&label=Release)](https://github.com/CyprisTech/openstack-landing-zone/releases)
 [![OpenTofu >= 1.9](https://img.shields.io/badge/OpenTofu-%3E%3D1.9-ffda18?logo=opentofu)](https://opentofu.org)
 [![Terraform >= 1.9](https://img.shields.io/badge/Terraform-%3E%3D1.9-844fba?logo=terraform)](https://www.terraform.io)
 [![Tested on OpenStack 2025.1](https://img.shields.io/badge/Tested%20on-OpenStack%202025.1%20%28Epoxy%29-red)](docs/concepts/test-results.md)
-[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/CyprisTech/openstack-multitenant-reference?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/CyprisTech/openstack-multitenant-reference)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/CyprisTech/openstack-landing-zone?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/CyprisTech/openstack-landing-zone)
 [![OpenSSF Best Practices](https://img.shields.io/cii/level/16343?label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/16343)
 
 A landing zone for OpenStack: a reference architecture, with deployable OpenTofu and Terraform code, for organising the projects of an organisation on an OpenStack cloud. Each tenant and each shared service has its own project. They meet on shared networks by role (planes), joined through a hub or provided by the cloud operator, and are published either behind a shared HTTPS entry point or directly on their own public address. Isolation rules are stated as a matrix and checked by a test you run on your own deployment.
@@ -85,7 +85,7 @@ The design areas of a landing zone, and the answer of this reference to each. Th
 
 ## How it fits together
 
-The [overview](#openstack-multitenant-reference) at the top shows how the parts fit together. Arrows show who opens the connection: the entry point reaches the tenants' service addresses through the publication plane, the tenants push to the receivers and call the internal services through the other planes, and nothing on a plane opens a connection into a tenant. Each tenant joins only the planes it needs. The planes shown are those of the reference scenario; the [architecture](docs/concepts/architecture.md) details each part.
+The [overview](#openstack-landing-zone) at the top shows how the parts fit together. Arrows show who opens the connection: the entry point reaches the tenants' service addresses through the publication plane, the tenants push to the receivers and call the internal services through the other planes, and nothing on a plane opens a connection into a tenant. Each tenant joins only the planes it needs. The planes shown are those of the reference scenario; the [architecture](docs/concepts/architecture.md) details each part.
 
 ## What the repository contains
 

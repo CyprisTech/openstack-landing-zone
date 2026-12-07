@@ -6,12 +6,12 @@
 <marker id="mobs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker>
 <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
 </defs>
-<title>openstack-multitenant-reference: architecture overview</title>
+<title>openstack-landing-zone: architecture overview</title>
 <desc>Source of architecture-overview.png, shown in README.md (the detailed view: architecture-topology.svg). After editing this file, render the PNG at twice the size with a headless Chrome or Chromium, from this directory:
 chromium --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1600,900 --screenshot=architecture-overview.png architecture-overview.svg
 Keep --window-size equal to the width and height of the svg element.</desc>
 <rect width="1600" height="900" fill="#ffffff"/>
-<text x="60" y="52" font-size="26" fill="#111827" font-weight="bold" text-anchor="start" >openstack-multitenant-reference</text>
+<text x="60" y="52" font-size="26" fill="#111827" font-weight="bold" text-anchor="start" >openstack-landing-zone</text>
 <text x="60" y="80" font-size="15" fill="#4b5563" font-weight="normal" text-anchor="start" >A landing zone for OpenStack: one project per role, shared networks (planes), isolation enforced at every target</text>
 <line x1="390" y1="300" x2="390" y2="370" stroke="#2563eb" stroke-width="2.4" marker-end="url(#mpub)"/>
 <line x1="800" y1="450" x2="800" y2="302" stroke="#ca8a04" stroke-width="2.4" marker-end="url(#mint)"/>
