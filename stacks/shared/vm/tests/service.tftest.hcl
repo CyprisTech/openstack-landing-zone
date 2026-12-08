@@ -1,4 +1,4 @@
-# The shared service on virtual machines (spec docs/specs/shared-vm.md), with a mocked provider:
+# The shared service on virtual machines (README.md), with a mocked provider:
 # no cloud is needed.
 
 mock_provider "openstack" {

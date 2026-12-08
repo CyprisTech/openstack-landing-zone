@@ -46,7 +46,7 @@ def root_certificate(ctx):
 @step(
     "prep",
     guide=[
-        "docs/reference/test-procedure.md#0-projects-and-prerequisites",
+        "docs/maintainers/test-procedure.md#0-projects-and-prerequisites",
         "docs/getting-started/README.md#0-projects",
     ],
 )
@@ -90,7 +90,7 @@ def cluster_credential(ctx, entry, path):
 @step(
     "planes",
     guide=[
-        "docs/reference/test-procedure.md#1-planes",
+        "docs/maintainers/test-procedure.md#1-planes",
         "docs/getting-started/README.md#1-planes",
     ],
 )
@@ -119,7 +119,7 @@ def planes(ctx, report):
 @step(
     "receiver",
     guide=[
-        "docs/reference/test-procedure.md#2-shared-services",
+        "docs/maintainers/test-procedure.md#2-shared-services",
         "docs/getting-started/README.md#2-shared-services",
     ],
 )
@@ -132,7 +132,7 @@ def receiver(ctx, report):
 @step(
     "acme",
     guide=[
-        "docs/reference/test-procedure.md#2-shared-services",
+        "docs/maintainers/test-procedure.md#2-shared-services",
         "docs/guides/certificates.md#with-the-organisations-authority",
     ],
 )
@@ -148,7 +148,7 @@ def acme(ctx, report):
 @step(
     "resolver",
     guide=[
-        "docs/reference/test-procedure.md#2-shared-services",
+        "docs/maintainers/test-procedure.md#2-shared-services",
         "docs/reference/integration-points.md#name-resolution-time-and-package-mirrors",
     ],
 )
@@ -165,7 +165,7 @@ def resolver(ctx, report):
     ctx.wait_for_instances(ctx.value("resolver", "bastion"), [ctx.value("resolver", "address")])
 
 
-@step("egress", guide=["docs/reference/test-procedure.md#2-shared-services", "stacks/shared/egress/README.md#usage"])
+@step("egress", guide=["docs/maintainers/test-procedure.md#2-shared-services", "stacks/shared/egress/README.md#usage"])
 def egress(ctx, report):
     """The shared egress (ADR-0016, D1), with no tenant yet: it refuses every request until step
     deploy-egress-tenants declares those that go out through it."""
@@ -180,7 +180,7 @@ def egress(ctx, report):
 @step(
     "edge",
     guide=[
-        "docs/reference/test-procedure.md#3-entry-point",
+        "docs/maintainers/test-procedure.md#3-entry-point",
         "docs/getting-started/README.md#3-entry-point",
     ],
 )
@@ -205,7 +205,7 @@ def edge(ctx, report):
 @step(
     "transit",
     guide=[
-        "docs/reference/test-procedure.md#planes-again",
+        "docs/maintainers/test-procedure.md#planes-again",
         "docs/getting-started/README.md#5-planes-again-hub-only",
     ],
 )
@@ -236,7 +236,7 @@ def request_domains(ctx):
 @step(
     "publish",
     guide=[
-        "docs/reference/test-procedure.md#domain-publication",
+        "docs/maintainers/test-procedure.md#domain-publication",
         "docs/getting-started/README.md#6-publish-the-domains",
         "docs/guides/publish-a-domain.md",
         "stacks/shared/entry-point/README.md#changing-the-published-domains",

@@ -37,7 +37,7 @@ The checks the test scenario adds, with its test fixtures and its clusters:
 | the receiver | series of every tenant | — | present | agents push with `site`, `tenant`, `instance` labels |
 | a tenant, or the entry point | the receiver | 22 | denied | security group of the receiver: SSH from the administrator addresses only |
 | the receiver | a tenant's service address | 443 | denied | load balancer sources = entry point only |
-| the receiver | the entry point's instances | 443 | denied | security group of the proxies (source = their load balancer); with NAT, the address is also not routed on the plane: observed, not relied on ([hostile route, gateway mode](test-procedure.md#hostile-route-gateway-mode)) |
+| the receiver | the entry point's instances | 443 | denied | security group of the proxies (source = their load balancer); with NAT, the address is also not routed on the plane: observed, not relied on ([hostile route, gateway mode](../maintainers/test-procedure.md#hostile-route-gateway-mode)) |
 | the receiver | an internal service | its port | denied | the service admits only its consumers |
 | the receiver | the published cluster's ingress | 443 | denied | sources of the ingress = entry point only |
 | the Kubernetes tenant | the bastions of the other stacks | 22 | denied | bastions admit the administrator addresses only |
@@ -58,6 +58,6 @@ The checks the test scenario adds, with its test fixtures and its clusters:
 
 The rows between shared services, and from a tenant to a shared service beyond its port, bound what a compromised shared service or tenant can reach ([lateral movement](../concepts/security.md#lateral-movement)).
 
-The hostile-route case (a tenant routing to another through the transit router) and the spoofed-source case (a tenant sending with another address) change a tenant's router or port: they are steps of the [test procedure](test-procedure.md), not of the isolation test, which only opens TCP connections and reads the receiver. The hostile route is automated by [`tools/landing-zone`](../../tools/landing-zone/README.md) (step `hostile`, interface mode) and run by hand in gateway mode; the spoofed source is run by hand.
+The hostile-route case (a tenant routing to another through the transit router) and the spoofed-source case (a tenant sending with another address) change a tenant's router or port: they are steps of the [test procedure](../maintainers/test-procedure.md), not of the isolation test, which only opens TCP connections and reads the receiver. The hostile route is automated by [`tools/landing-zone`](../../tools/landing-zone/README.md) (step `hostile`, interface mode) and run by hand in gateway mode; the spoofed source is run by hand.
 
 Address translation is not a boundary these rows rely on. A tenant can add a route on its own router, through the API, towards another tenant's range via that tenant's router address on a plane with NAT; whether the cloud forwards such a packet to the tenant's subnet depends on its network back end. The security groups of the targets decide, as on a routed plane.

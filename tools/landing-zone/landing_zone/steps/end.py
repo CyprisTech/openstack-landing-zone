@@ -40,7 +40,7 @@ def plans(ctx, report):
 @step(
     "teardown",
     guide=[
-        "docs/reference/test-procedure.md#10-teardown",
+        "docs/maintainers/test-procedure.md#10-teardown",
         "docs/guides/teardown.md",
         "docs/guides/kubernetes-lifecycle.md#delete-a-cluster",
     ],
@@ -90,7 +90,7 @@ def teardown(ctx, report):
         raise StepFailed("; ".join(failed))
 
 
-@step("leftovers", guide="docs/reference/test-procedure.md#10-teardown")
+@step("leftovers", guide="docs/maintainers/test-procedure.md#10-teardown")
 def leftovers(ctx, report):
     """Nothing is left in the projects of the scenario after the teardown.
 

@@ -30,6 +30,16 @@ tls_reload = "docker restart $(docker ps -q --filter ancestor=registry:2)"
 
 A changed workload reaches new instances only: the instances keep the user data they booted with. Replace them one by one (`-replace`), or let your configuration management update them.
 
+## Design choices
+
+No new ADR: each choice applies a decision already taken to virtual machines.
+
+- **A load balancer only when there are several instances** (ADR-0006, D1): a single instance is its own service address and costs no amphora, as a `vm` tenant.
+- **The workload as cloud-init parts**, not a variable per service type (database, directory): the landing zone stays at level 2 ([ADR-0003](../../../docs/adr/0003-scope-and-boundary.md)); the workload is yours.
+- **TLS terminated by the service** (ADR-0008, D5), the load balancers in TCP: the consumer checks the service's certificate, and a service that is not HTTP (a database, LDAP) gets one too.
+
+Out of scope: running the workload (backups, replication and upgrades of a database are the service's, as for the shared cluster, [ADR-0010](../../../docs/adr/0010-kubernetes-shared-services.md), D4); a service exposed on publication (a tenant of `stacks/tenants/vm`); layer 7 routing between several services on one address (one stack per service).
+
 ## Usage
 
 With [`lz deploy`](../../../tools/landing-zone/README.md), it is a shared service of type `vm` in `landing-zone.toml`: `lz` gives it its name, its range, its attachment, the receiver, the certificates and the `internal_sources` of the consumers it names; its services and workload are in its inputs file. By hand, as below.

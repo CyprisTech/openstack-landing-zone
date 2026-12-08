@@ -57,7 +57,7 @@ Before the first step, `lz` checks that every `clouds.yaml` entry it will use au
 
 ## Try the landing zone
 
-Before writing your configuration, see the landing zone deployed: `lz try` deploys its own scenario, its test fixtures included (a metrics receiver, an ACME authority, a resolver), on projects made for it. The [test procedure](../../docs/reference/test-procedure.md#0-projects-and-prerequisites) says which projects and `clouds.yaml` entries; `campaign.local.toml` names them, with the planes and the SSH access, and each stack and fixture takes a `terraform.tfvars` from its example.
+Before writing your configuration, see the landing zone deployed: `lz try` deploys its own scenario, its test fixtures included (a metrics receiver, an ACME authority, a resolver), on projects made for it. The [test procedure](../../docs/maintainers/test-procedure.md#0-projects-and-prerequisites) says which projects and `clouds.yaml` entries; `campaign.local.toml` names them, with the planes and the SSH access, and each stack and fixture takes a `terraform.tfvars` from its example.
 
 ```bash
 cp tools/landing-zone/campaign.local.toml.example tools/landing-zone/campaign.local.toml   # adapt
@@ -71,7 +71,7 @@ Its tenants and shared services are declared in [`scenarios/private-cloud.toml`]
 
 ## Test campaign
 
-`lz campaign` runs the campaign described in the [test procedure](../../docs/reference/test-procedure.md), from empty projects to an empty teardown. It deploys the scenario of a profile ([ADR-0014](../../docs/adr/0014-profiles.md)) as `deploy` does, requires an empty plan after each apply, runs the [isolation test](../../tests/isolation/README.md) and the HTTPS checks, the scenes (direct exposure, a consumer, the hostile route), the credential rotation, the Kubernetes upgrade and, with `--from`, the upgrade from the previous release; then it tears everything down. To use the landing zone, you do not need it: it is how the maintainers run the guides end to end before each release.
+`lz campaign` runs the campaign described in the [test procedure](../../docs/maintainers/test-procedure.md), from empty projects to an empty teardown. It deploys the scenario of a profile ([ADR-0014](../../docs/adr/0014-profiles.md)) as `deploy` does, requires an empty plan after each apply, runs the [isolation test](../../tests/isolation/README.md) and the HTTPS checks, the scenes (direct exposure, a consumer, the hostile route), the credential rotation, the Kubernetes upgrade and, with `--from`, the upgrade from the previous release; then it tears everything down. To use the landing zone, you do not need it: it is how the maintainers run the guides end to end before each release.
 
 **What each step runs.** A step names the sections of the documentation it runs, `@step(name, guide=...)`: its section of the test procedure and the guide or README an adopter follows for the same thing. The report gives them for each step that passed (`guide=` in `report.json`). A unit test checks that each named file and heading exists, and that every step names its sections or is listed in `UNDOCUMENTED` with the reason; a change to a procedure updates the step that names it.
 

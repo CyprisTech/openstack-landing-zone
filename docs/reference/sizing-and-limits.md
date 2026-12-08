@@ -6,7 +6,7 @@ What a deployment needs, what it shares, and how far it scales.
 
 **A deployment** has one project per role ([ADR-0003](../adr/0003-scope-and-boundary.md)), and only the roles it needs. The smallest useful one is three or four projects: the hub of the planes (none when the operator provides them), the entry point if the tenants share one, and one project per tenant. The shared egress, the shared cluster and the internal services are added when they are needed.
 
-**The test campaign** deploys more, because what it proves is the isolation between projects, and each role in its own project ([test procedure](test-procedure.md)): every stack, both tenant types and the private tenant, and test fixtures that stand in for services your organisation already runs, the metrics receiver, the certificate authority and its DNS, a resolver behind a plane and an internal service. You do not deploy the fixtures. In 2026-11, the private cloud scenario uses nine projects; what you run on your own deployment is the [isolation test](../guides/check-isolation.md), against the projects you have.
+**The test campaign** deploys more, because what it proves is the isolation between projects, and each role in its own project ([test procedure](../maintainers/test-procedure.md)): every stack, both tenant types and the private tenant, and test fixtures that stand in for services your organisation already runs, the metrics receiver, the certificate authority and its DNS, a resolver behind a plane and an internal service. You do not deploy the fixtures. In 2026-11, the private cloud scenario uses nine projects; what you run on your own deployment is the [isolation test](../guides/check-isolation.md), against the projects you have.
 
 ## Sizing
 

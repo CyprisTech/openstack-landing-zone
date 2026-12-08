@@ -66,7 +66,7 @@ def ingress_address(ctx):
 @step(
     "internal-open",
     guide=[
-        "docs/reference/test-procedure.md#open-the-internal-service",
+        "docs/maintainers/test-procedure.md#open-the-internal-service",
         "docs/guides/open-a-service.md#an-internal-service",
     ],
 )
@@ -99,7 +99,7 @@ def tour(ctx, report):
 @step(
     "accept",
     guide=[
-        "docs/reference/test-procedure.md#9-acceptance",
+        "docs/maintainers/test-procedure.md#9-acceptance",
         "docs/getting-started/README.md#7-check",
         "docs/guides/check-isolation.md#run",
         "stacks/tenants/kubernetes/README.md#checks",
@@ -123,7 +123,7 @@ def accept(ctx, report):
     isolation_test(ctx, report, STACK if ctx.has(STACK) else None)
 
 
-@step("direct", guide=["docs/reference/test-procedure.md#direct-exposure", "stacks/tenants/vm/README.md#change-the-exposure"])
+@step("direct", guide=["docs/maintainers/test-procedure.md#direct-exposure", "stacks/tenants/vm/README.md#change-the-exposure"])
 def direct(ctx, report):
     """The vm tenant exposed directly (exposure = "public"): HTTPS on its own public address, no
     router on the publication plane, the entry point no longer reaches its instances. Then back
@@ -191,7 +191,7 @@ def apply_addons(ctx):
 @step(
     "direct-k8s",
     guide=[
-        "docs/reference/test-procedure.md#direct-exposure",
+        "docs/maintainers/test-procedure.md#direct-exposure",
         "stacks/tenants/kubernetes/README.md#change-the-exposure-of-an-existing-cluster",
     ],
 )
@@ -224,7 +224,7 @@ def direct_k8s(ctx, report):
     back_to_entry_point(ctx, report, STACK, ["apps.published"], failures, after_apply=lambda: apply_addons(ctx), load=None)
 
 
-@step("hostile", guide="docs/reference/test-procedure.md#hostile-route-interface-mode")
+@step("hostile", guide="docs/maintainers/test-procedure.md#hostile-route-interface-mode")
 def hostile(ctx, report):
     """Interface mode: a tenant adds a route to another tenant through the transit router. The
     connections stay closed: the security groups decide, not the routes."""

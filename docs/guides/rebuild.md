@@ -17,7 +17,7 @@ A state lost for good is not a disaster: the stack is applied again from empty p
 
 ## Order
 
-The order of creation, as in the [test procedure](../reference/test-procedure.md): each stack needs the outputs of the previous ones. A shared service is created before its consumers, closed, and opened to them once they exist, as in [open a service](open-a-service.md).
+The order of creation, as in the [test procedure](../maintainers/test-procedure.md): each stack needs the outputs of the previous ones. A shared service is created before its consumers, closed, and opened to them once they exist, as in [open a service](open-a-service.md).
 
 | Step | Stacks | Needs |
 |---|---|---|

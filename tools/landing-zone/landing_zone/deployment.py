@@ -249,10 +249,10 @@ def prepare(ctx, config):
 
 # The guide sections of the steps of each tenant and shared service.
 MEMBER_GUIDES = {
-    "tenant": ["docs/reference/test-procedure.md#4-tenants-web-and-private", "docs/getting-started/README.md#4-tenants"],
-    "service": ["docs/reference/test-procedure.md#6-shared-cluster", "stacks/shared/kubernetes/README.md#usage"],
-    "service-vm": ["docs/reference/test-procedure.md#2-shared-services", "stacks/shared/vm/README.md#usage"],
-    "cluster": ["docs/reference/test-procedure.md#7-published-cluster", "docs/guides/kubernetes-lifecycle.md"],
+    "tenant": ["docs/maintainers/test-procedure.md#4-tenants-web-and-private", "docs/getting-started/README.md#4-tenants"],
+    "service": ["docs/maintainers/test-procedure.md#6-shared-cluster", "stacks/shared/kubernetes/README.md#usage"],
+    "service-vm": ["docs/maintainers/test-procedure.md#2-shared-services", "stacks/shared/vm/README.md#usage"],
+    "cluster": ["docs/maintainers/test-procedure.md#7-published-cluster", "docs/guides/kubernetes-lifecycle.md"],
 }
 # The steps of the shared stacks that depend on the tenants.
 SHARED_GUIDES = {

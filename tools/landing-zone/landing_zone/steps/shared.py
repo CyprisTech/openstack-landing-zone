@@ -105,7 +105,7 @@ def https_from_consumer(ctx, bastion, instance, address, extra=""):
 
 @step(
     "update-shared",
-    guide=["docs/reference/test-procedure.md#overview", "docs/guides/kubernetes-lifecycle.md#update-a-cluster-after-an-apply"],
+    guide=["docs/maintainers/test-procedure.md#overview", "docs/guides/kubernetes-lifecycle.md#update-a-cluster-after-an-apply"],
 )
 def update_shared(ctx, report):
     """The shared cluster after an apply of its stack: update-cluster.sh from the campaign host,
@@ -137,7 +137,7 @@ def tour_shared(ctx, report):
 @step(
     "accept-shared",
     guide=[
-        "docs/reference/test-procedure.md#6-shared-cluster",
+        "docs/maintainers/test-procedure.md#6-shared-cluster",
         "docs/guides/check-isolation.md#run",
         "stacks/shared/kubernetes/README.md#names-and-root-certificate-for-the-consumers",
     ],
@@ -183,7 +183,7 @@ def try_shared_service(ctx, address):
 @step(
     "consumer",
     guide=[
-        "docs/reference/test-procedure.md#6-shared-cluster",
+        "docs/maintainers/test-procedure.md#6-shared-cluster",
         "stacks/shared/kubernetes/README.md#add-a-consumer",
     ],
 )
@@ -228,7 +228,7 @@ def volume_sum(ctx):
     return kubectl(ctx).out("-n", "volume-check", "exec", "data-0", "--", "sha256sum", "/data/marker").split(" ")[0]
 
 
-@step("volume", guide="docs/reference/test-procedure.md#6-shared-cluster")
+@step("volume", guide="docs/maintainers/test-procedure.md#6-shared-cluster")
 def volume(ctx, report):
     """A volume of the shared cluster keeps its data across the credential rotation and the
     upgrade. What is checked is the wiring of the landing zone (credential, zones), not Cinder."""
@@ -266,7 +266,7 @@ def volume_moved_intact(ctx, report, when):
 @step(
     "rotate",
     guide=[
-        "docs/reference/test-procedure.md#6-shared-cluster",
+        "docs/maintainers/test-procedure.md#6-shared-cluster",
         "docs/guides/kubernetes-lifecycle.md#rotate-the-credential-of-the-cluster",
     ],
 )
@@ -373,7 +373,7 @@ class ConsumerLoad(Requests):
 @step(
     "upgrade",
     guide=[
-        "docs/reference/test-procedure.md#6-shared-cluster",
+        "docs/maintainers/test-procedure.md#6-shared-cluster",
         "docs/guides/kubernetes-lifecycle.md#upgrade-kubernetes",
     ],
 )
@@ -443,7 +443,7 @@ def upgrade(ctx, report):
 @step(
     "shared-down",
     guide=[
-        "docs/reference/test-procedure.md#6-shared-cluster",
+        "docs/maintainers/test-procedure.md#6-shared-cluster",
         "docs/guides/kubernetes-lifecycle.md#delete-a-cluster",
     ],
 )

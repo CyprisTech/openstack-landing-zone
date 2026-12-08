@@ -168,7 +168,7 @@ unset TF_DATA_DIR
 |---|---|
 | `knot` and `step-ca` active on the instance (through its bastion) | cloud-init `error` with packages not installed: the instance had no Internet access at boot (its egress router); replace it once the egress works |
 
-The **test resolver** ([`tests/fixtures/resolver`](../../tests/fixtures/resolver/README.md)), Unbound on the internal services plane, stands for a resolver behind a plane: the private tenant, which has no egress, takes it as its `dns_nameservers` ([name resolution](integration-points.md#name-resolution-time-and-package-mirrors)). The **shared egress** ([`stacks/shared/egress`](../../stacks/shared/egress/README.md)) is created with no tenant: it refuses every request until section 4 declares one.
+The **test resolver** ([`tests/fixtures/resolver`](../../tests/fixtures/resolver/README.md)), Unbound on the internal services plane, stands for a resolver behind a plane: the private tenant, which has no egress, takes it as its `dns_nameservers` ([name resolution](../reference/integration-points.md#name-resolution-time-and-package-mirrors)). The **shared egress** ([`stacks/shared/egress`](../../stacks/shared/egress/README.md)) is created with no tenant: it refuses every request until section 4 declares one.
 
 ```bash
 cd tests/fixtures/resolver && tofu init && tofu apply && tofu plan -detailed-exitcode
@@ -334,7 +334,7 @@ ssh ops@$B 'sudo cat /opt/platform/published.kubeconfig' > published.kubeconfig
 |---|---|---|
 | script ends with "manages itself" | output | run it again: each step skips what exists |
 | every node `Ready`: 5 by default (3 control plane nodes, 2 workers), 3 in the campaign (`control_plane_count = 1`) | `kubectl get nodes` | `kubectl -n platform get machines,openstackmachines` |
-| 7 chart proxies `Ready`, **one release proxy per chart** | `kubectl -n platform get helmchartproxy,helmreleaseproxy` | CAAPH v0.6.6 creates one per chart; `create-cluster.sh` stops if a duplicate appears. To repair one by hand, delete both proxies of the chart, never one only: CAAPH installs it again ([test results](../concepts/test-results.md#detailed-results-campaigns-of-2026-11-18)) |
+| 7 chart proxies `Ready`, **one release proxy per chart** | `kubectl -n platform get helmchartproxy,helmreleaseproxy` | CAAPH v0.6.6 creates one per chart; `create-cluster.sh` stops if a duplicate appears. To repair one by hand, delete both proxies of the chart, never one only: CAAPH installs it again ([test results](../reference/pitfalls.md)) |
 | ingress Service on the stack's address | `kubectl get svc -A --field-selector spec.type=LoadBalancer` against `tofu output published_domains` | with NAT: a floating IP of the publication plane; interface: a fixed address of the cluster network (internal load balancer). Another address means the requested one was not available |
 
 ```console

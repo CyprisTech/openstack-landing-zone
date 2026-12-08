@@ -1,4 +1,4 @@
-# A shared service on virtual machines (spec docs/specs/shared-vm.md): the contract of the shared
+# A shared service on virtual machines (README.md): the contract of the shared
 # cluster around a workload the adopter brings. The stack joins the internal services plane with
 # role shared, gives each service one address there (ADR-0006, D1), admits the consumers on its
 # ports and nobody else, writes the names of the services (ADR-0016, D2), and gives the instances a
