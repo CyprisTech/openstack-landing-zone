@@ -102,7 +102,7 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <text x="1561" y="790" font-size="11.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">the cloud operator, no hub</text>
 <rect x="100" y="200" width="470" height="250" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="7 5"/>
 <text x="114" y="256" font-size="15" fill="#1e3a8a" font-weight="bold" text-anchor="start">Entry point</text>
-<text x="558" y="256" font-size="11.5" fill="#1d4ed8" font-weight="normal" text-anchor="end" font-style="italic">vm tenant · optional</text>
+<text x="558" y="256" font-size="11.5" fill="#1d4ed8" font-weight="normal" text-anchor="end" font-style="italic">shared/entry-point · optional</text>
 <line x1="160" y1="213" x2="160" y2="372" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="120" y="264" width="430" height="30" rx="6" fill="#ffffff" stroke="#9ca3af" stroke-width="1.1"/>
 <text x="335.0" y="283.0" font-size="12.5" fill="#1f2937" text-anchor="middle">load balancer · one public IP, many domains</text>
@@ -115,7 +115,7 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <line x1="480" y1="388" x2="480" y2="437" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="610" y="200" width="280" height="250" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
 <text x="624" y="244" font-size="15" fill="#1e3a8a" font-weight="bold" text-anchor="start">Receivers</text>
-<text x="878" y="244" font-size="11.5" fill="#1d4ed8" font-weight="normal" text-anchor="end" font-style="italic">vm or kubernetes tenant</text>
+<text x="878" y="244" font-size="11.5" fill="#1d4ed8" font-weight="normal" text-anchor="end" font-style="italic">shared stacks</text>
 <line x1="775" y1="302" x2="775" y2="372" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="678" y="260" width="196" height="42" rx="6" fill="#ffffff" stroke="#9ca3af" stroke-width="1.1"/>
 <text x="776.0" y="277.0" font-size="12.5" fill="#1f2937" text-anchor="middle">receivers</text>
@@ -125,11 +125,11 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <line x1="720" y1="388" x2="720" y2="437" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="930" y="200" width="470" height="250" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
 <text x="944" y="244" font-size="15" fill="#1e3a8a" font-weight="bold" text-anchor="start">Internal services</text>
-<text x="1388" y="244" font-size="11.5" fill="#1d4ed8" font-weight="normal" text-anchor="end" font-style="italic">vm or kubernetes tenant</text>
+<text x="1388" y="244" font-size="11.5" fill="#1d4ed8" font-weight="normal" text-anchor="end" font-style="italic">shared stacks</text>
 <line x1="1290" y1="298" x2="1290" y2="372" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="950" y="256" width="370" height="42" rx="6" fill="#ffffff" stroke="#9ca3af" stroke-width="1.1"/>
-<text x="1135.0" y="273.0" font-size="12.5" fill="#1f2937" text-anchor="middle">internal services</text>
-<text x="1135.0" y="289.0" font-size="10" fill="#6b7280" text-anchor="middle" font-style="italic">egress proxy, mirrors, caches, DNS, CA</text>
+<text x="1135.0" y="273.0" font-size="12.5" fill="#1f2937" text-anchor="middle">internal services · shared egress</text>
+<text x="1135.0" y="289.0" font-size="10" fill="#6b7280" text-anchor="middle" font-style="italic">shared/vm, shared/kubernetes · shared/egress</text>
 <rect x="950" y="372" width="430" height="16" rx="8" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.2"/>
 <text x="1165.0" y="384.5" font-size="10.5" fill="#4b5563" font-weight="normal" text-anchor="middle">network</text>
 <line x1="1020" y1="388" x2="1020" y2="437" stroke="#9ca3af" stroke-width="1.6"/>
@@ -149,10 +149,10 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <text x="660" y="212" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">egress</text>
 <rect x="1278.0" y="183" width="104" height="34" rx="6" fill="#ffffff" stroke="#6b7280" stroke-width="1.5"/>
 <text x="1330" y="198" font-size="11.5" fill="#1f2937" font-weight="normal" text-anchor="middle">internet</text>
-<text x="1330" y="212" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">egress (proxy)</text>
+<text x="1330" y="212" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">shared egress</text>
 <rect x="100" y="800" width="520" height="280" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
 <text x="114" y="864" font-size="15" fill="#7c2d12" font-weight="bold" text-anchor="start">Public tenant</text>
-<text x="608" y="864" font-size="11.5" fill="#c2410c" font-weight="normal" text-anchor="end" font-style="italic">vm tenant</text>
+<text x="608" y="864" font-size="11.5" fill="#c2410c" font-weight="normal" text-anchor="end" font-style="italic">tenants/vm</text>
 <line x1="555" y1="904" x2="555" y2="950" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="494" y="874" width="122" height="30" rx="6" fill="#ffffff" stroke="#9ca3af" stroke-width="1.1"/>
 <text x="555.0" y="893.0" font-size="12.5" fill="#1f2937" text-anchor="middle">load balancer</text>
@@ -171,7 +171,7 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <line x1="560" y1="966" x2="560" y2="1063" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="640" y="800" width="520" height="280" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
 <text x="654" y="864" font-size="15" fill="#7c2d12" font-weight="bold" text-anchor="start">Public tenant</text>
-<text x="1148" y="864" font-size="11.5" fill="#c2410c" font-weight="normal" text-anchor="end" font-style="italic">kubernetes tenant</text>
+<text x="1148" y="864" font-size="11.5" fill="#c2410c" font-weight="normal" text-anchor="end" font-style="italic">tenants/kubernetes</text>
 <text x="654" y="882" font-size="11.5" fill="#c2410c" font-weight="normal" text-anchor="start" font-style="italic">a cluster created with Cluster API</text>
 <line x1="1090" y1="904" x2="1090" y2="950" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="1031" y="874" width="122" height="30" rx="6" fill="#ffffff" stroke="#9ca3af" stroke-width="1.1"/>
@@ -191,7 +191,6 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <line x1="1100" y1="966" x2="1100" y2="1063" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="1180" y="800" width="220" height="280" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
 <text x="1194" y="864" font-size="15" fill="#7c2d12" font-weight="bold" text-anchor="start">Private tenant</text>
-<text x="1388" y="864" font-size="11.5" fill="#c2410c" font-weight="normal" text-anchor="end" font-style="italic">vm tenant</text>
 <rect x="1195" y="950" width="190" height="16" rx="8" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.2"/>
 <text x="1290.0" y="962.5" font-size="10.5" fill="#4b5563" font-weight="normal" text-anchor="middle">tenant network</text>
 <line x1="1338" y1="813" x2="1338" y2="950" stroke="#9ca3af" stroke-width="1.6"/>
@@ -200,7 +199,7 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <line x1="1250" y1="966" x2="1250" y2="990" stroke="#9ca3af" stroke-width="1.6"/>
 <rect x="1192" y="990" width="116" height="30" rx="6" fill="#ffffff" stroke="#9ca3af" stroke-width="1.1"/>
 <text x="1250.0" y="1009.0" font-size="12.5" fill="#1f2937" text-anchor="middle">one workload</text>
-<text x="1194" y="884" font-size="11" fill="#c2410c" font-weight="normal" text-anchor="start" font-style="italic">no exposure, no egress</text>
+<text x="1194" y="884" font-size="11" fill="#c2410c" font-weight="normal" text-anchor="start" font-style="italic">tenants/vm · no exposure, no egress</text>
 <rect x="278.0" y="433" width="104" height="34" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
 <text x="330" y="448" font-size="11.5" fill="#1f2937" font-weight="normal" text-anchor="middle">publication</text>
 <text x="330" y="462" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">shared</text>
@@ -242,10 +241,10 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <text x="1338" y="812" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">tenant</text>
 <rect x="278.0" y="1063" width="104" height="34" rx="6" fill="#ffffff" stroke="#6b7280" stroke-width="1.5"/>
 <text x="330" y="1078" font-size="11.5" fill="#1f2937" font-weight="normal" text-anchor="middle">internet</text>
-<text x="330" y="1092" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">egress, or proxy</text>
+<text x="330" y="1092" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">egress, or shared</text>
 <rect x="778.0" y="1063" width="104" height="34" rx="6" fill="#ffffff" stroke="#6b7280" stroke-width="1.5"/>
 <text x="830" y="1078" font-size="11.5" fill="#1f2937" font-weight="normal" text-anchor="middle">internet</text>
-<text x="830" y="1092" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">egress, or proxy</text>
+<text x="830" y="1092" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">egress</text>
 <rect x="508.0" y="1063" width="104" height="34" rx="6" fill="#ffffff" stroke="#9f1239" stroke-width="1.5" stroke-dasharray="5 4"/>
 <text x="560" y="1078" font-size="11.5" fill="#1f2937" font-weight="normal" text-anchor="middle">admin</text>
 <text x="560" y="1092" font-size="9.5" fill="#6b7280" font-weight="normal" text-anchor="middle" font-style="italic">bastion</text>
@@ -279,7 +278,7 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <line x1="400" y1="1448" x2="450" y2="1448" stroke="#9f1239" stroke-width="2.4" marker-end="url(#madm)"/>
 <text x="462" y="1453" font-size="12.5" fill="#374151" font-weight="normal" text-anchor="start">administration network</text>
 <text x="400" y="1478" font-size="12" fill="#6b7280" font-weight="normal" text-anchor="start" font-style="italic">arrow: who opens the connection</text>
-<text x="400" y="1496" font-size="12" fill="#6b7280" font-weight="normal" text-anchor="start" font-style="italic">proxy: through the internal services plane</text>
+<text x="400" y="1496" font-size="12" fill="#6b7280" font-weight="normal" text-anchor="start" font-style="italic">shared: the shared egress, through the internal services plane</text>
 <text x="830" y="1479" font-size="12" fill="#6b7280" font-weight="normal" text-anchor="start" font-style="italic">Who admits what: the isolation matrix (docs/reference/isolation-matrix.md).</text>
 <text x="830" y="1497" font-size="12" fill="#6b7280" font-weight="normal" text-anchor="start" font-style="italic">Only declared sources and ports are admitted; a route alone opens nothing.</text>
 <text x="830" y="1461" font-size="12" fill="#6b7280" font-weight="normal" text-anchor="start" font-style="italic">bastion: simplified; it has its own network, a router to the administration network and a port on the project’s network</text>
