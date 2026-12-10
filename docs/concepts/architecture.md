@@ -10,7 +10,7 @@ Each section starts with its status: **delivered** (the release that brought it,
 
 **Contents**
 
-- Organisation: [Topology](#topology) · [Network topology of a tenant](#network-topology-of-a-tenant) · [Regions and sites](#regions-and-sites)
+- Organisation: [Topology](#topology) · [Network topology of a tenant](#network-topology-of-a-tenant) · [Several landing zones, regions and sites](#several-landing-zones-regions-and-sites)
 - Data paths: [Public entry point](#public-entry-point) · [Ingress data path](#ingress-data-path) · [Certificates](#certificates) · [Observability data path](#observability-data-path) · [Network services](#network-services)
 - Security: [Administration paths](#administration-paths) · [Security model](#security-model) · [Planes contract](#planes-contract)
 - Operations: [Resilience and continuity](#resilience-and-continuity) · [Lifecycle](#lifecycle) · [Kubernetes clusters](#kubernetes-clusters) · [Sizing and limits](#sizing-and-limits)
@@ -237,7 +237,7 @@ What every tenant needs from the network, split by level ([ADR-0016](../adr/0016
 
 ## Resilience and continuity
 
-**Status:** placement over hosts and zones delivered in `v0.5`, with the rebuild guide; several regions planned in `v0.9`.
+**Status:** placement over hosts and zones delivered in `v0.5`, with the rebuild guide; several sites planned in `v0.9`.
 
 The landing zone places what it deploys; the cloud and the workloads provide the behaviour on a failure, as in the landing zones of the large providers ([ADR-0012](../adr/0012-resilience-scope.md)).
 
@@ -245,7 +245,7 @@ The landing zone places what it deploys; the cloud and the workloads provide the
 |---|---|---|
 | A host | Instances of a role in anti-affinity (hard for the entry point, soft or hard per tenant); load balancers in active/standby where the cloud offers it | the placement |
 | An availability zone | Instances, Kubernetes nodes and volumes spread over the zones given to each stack; planes and routers are regional in Neutron | the placement, with mocked providers |
-| A region | A site per region with its own entry point, active/passive, ready for a failover by DNS ([spec](../specs/regions.md)) | planned with `v0.9`: two sites deployed side by side; not the failover |
+| A region | Landing zones per site, none across sites, active/passive, ready for a failover by DNS; the tenants' replication through declared paths ([ADR-0021](../adr/0021-several-landing-zones-and-sites.md)) | planned with `v0.9`: two sites deployed side by side; not the failover |
 | A stack or its state | The architecture is rebuilt from code in a documented order ([rebuild](../guides/rebuild.md)); the states are kept in a backend that is itself backed up | every campaign rebuilds it from empty projects |
 | Tenant data | Backed up by the tenants through the backup integration point; restored the same way | no: yours |
 
@@ -363,11 +363,13 @@ Who holds which credential, how far a compromised component reaches, and what in
 
 What the stacks expect from planes provided by the cloud operator (names, ranges, MTUs, reserved ranges) is the [planes contract](../reference/planes-contract.md).
 
-## Regions and sites
+## Several landing zones, regions and sites
 
-**Status:** the site as an input of every stack, delivered; several regions joined by an overlay, planned in `v0.9`.
+**Status:** the site and the tier as part of every name, delivered; several sites, planned in `v0.9` ([ADR-0021](../adr/0021-several-landing-zones-and-sites.md)).
 
-A project is not tied to a region, but its resources and the planes are: each region has its own planes, its own hub and its own entry point. The site is the name of a region in a deployment, an input of every stack and part of every name, so that the same stacks deploy in several regions without collision. The regions are joined by an encrypted overlay between their hubs, and the published domains fail over between their entry points by DNS: the design is the [spec](../specs/regions.md).
+A landing zone serves one organisation, one tier and one site: an organisation has one per tier ([ADR-0011](../adr/0011-environments.md)) and per site, and several organisations may share a cloud (in a multi-domain cloud, usually one per Keystone domain). Each has its own planes on hub planes, entry point, shared services, states and deployment repository; their names differ by site and tier, their ranges do not overlap on the operator planes they share, and nothing of one reaches the other.
+
+A site (a region, a datacenter) holds its own landing zones, one per tier and per organisation; none spans two sites. Sites are active/passive: the published domains fail over from one entry point to the other by DNS, which you run and rehearse; the shared services of one site serve the tenants of that site only. What must cross the sites, the tenants' data replication, goes through declared replication paths, carried by an encrypted overlay between the hubs ([spec](../specs/regions.md)).
 
 ## Sizing and limits
 

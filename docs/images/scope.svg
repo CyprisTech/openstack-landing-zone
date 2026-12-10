@@ -75,7 +75,7 @@ Keep --window-size equal to the width and height of the svg element.</desc>
 <rect x="1310" y="506" width="250" height="96" rx="10" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.8" stroke-dasharray="7 5"/>
 <text x="1322" y="530" font-size="14" fill="#374151" font-weight="bold" text-anchor="start">Other clouds, other regions</text>
 <text x="1322" y="552" font-size="12" fill="#4b5563" font-weight="normal" text-anchor="start">each with its landing zone</text>
-<text x="1322" y="570" font-size="12" fill="#4b5563" font-weight="normal" text-anchor="start" font-style="italic">→ an overlay between hubs (v0.8)</text>
+<text x="1322" y="570" font-size="12" fill="#4b5563" font-weight="normal" text-anchor="start" font-style="italic">→ replication paths between sites (v0.9)</text>
 <line x1="1310" y1="554" x2="1260" y2="554" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
 <rect x="340" y="790" width="30" height="18" rx="5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
 <text x="380" y="804" font-size="13" fill="#374151" font-weight="normal" text-anchor="start">this repository</text>

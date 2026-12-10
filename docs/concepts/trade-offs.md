@@ -9,7 +9,7 @@ Every choice of this architecture has a cost. This document states each one: wha
 | 3 | [PROXY protocol](#3-proxy-protocol-end-to-end) | Client address carried end to end |
 | 4 | [Octavia topology](#4-octavia-topology) | Chosen per load balancer flavor |
 | 5 | [The shared entry point](#5-the-shared-entry-point) | Shared by the tenants that choose it; others expose themselves |
-| 6 | [Regions and sites](#6-regions-and-sites) | Planes and an entry point per region, hubs joined by an overlay, failover by DNS |
+| 6 | [Regions and sites](#6-regions-and-sites) | Landing zones per site, none across sites, failover by DNS, declared replication paths between sites |
 | 7 | [Isolation on the publication plane](#7-isolation-on-the-publication-plane) | Shared plane, service addresses admitting the entry point only |
 | 8 | [Security groups ownership](#8-tenant-owned-security-groups-or-a-central-catalogue) | Owned by each tenant |
 | 9 | [Kubernetes lifecycle](#9-kubernetes-with-cluster-api) | Cluster API Provider OpenStack |
@@ -98,7 +98,7 @@ The Kubernetes case adds two costs: a second header breaks the TLS handshake wit
 
 ## 6. Regions and sites
 
-**Choice.** Each region has its own planes, hub and entry point; the hubs are joined by an encrypted overlay; the entry points fail over by DNS (active/passive).
+**Choice.** Each site (a region, a datacenter) holds its own landing zones, one per tier and per organisation, none across sites; each has its planes, hub, entry point and shared services; the entry points fail over by DNS (active/passive); only declared replication paths of the tenants cross the sites, through an encrypted overlay between the hubs ([ADR-0021](../adr/0021-several-landing-zones-and-sites.md)).
 
 **Why.** Neutron networks, Octavia load balancers and their amphorae live in one region: a design that spans regions must join them above Neutron. An overlay works on any OpenStack cloud, unlike provider features such as OVHcloud's vRack.
 
