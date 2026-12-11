@@ -19,6 +19,15 @@ By hand, with the stacks of the test scenario: the sections below.
 - After every change that can open or close a flow: a new tenant, a new domain, a security group, a plane, a Kubernetes upgrade.
 - Before an audit or a review of the isolation: the output lists every flow and its result.
 
+## As audit evidence
+
+An auditor asks to see that the teams are kept apart and that it stays true. The test gives that evidence for the flows of the matrix:
+
+- **What to keep**, for each run: `isolation-rows.json` of the work directory (every row, expected and actual), the output, the date, and the commit of the deployment repository and the release of the landing zone that were deployed.
+- **When**: after the first deployment, after each change that can open or close a flow, and on a schedule (continuous verification, `v0.8`), so that a gap between two changes shows.
+- **What it proves**: at that date, from each member, the flows of the matrix are open or refused as declared. The hostile route is a step of the release campaign, not a row of this test. It does not prove the configuration of the cloud itself, the applications, or flows the matrix does not list: add rows of your own (`[check] rows`) for those that matter to you.
+- **Where it fits**: the network segregation controls of a framework (ISO/IEC 27001:2022 control 8.22, segregation of networks; guardrail 8 of the Government of Canada cloud guardrails, segment and separate), next to the evidence that comes from the provider and your organisation.
+
 ## Prerequisites
 
 - The entry point, the web tenant and the private tenant (two tenants of the `vm` stack, a state each: give the test a file of each one's outputs, `tofu output -json > web.json`) applied **with bastions**, the domains published.

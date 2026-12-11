@@ -11,14 +11,14 @@ The Kubernetes tenant has always been exposed through one address: its ingress c
 
 **Publishing a domain replaces the entry point instances** (ADR-0001, D8): routes are written by cloud-init, which runs once. Measured in the tests: 5 to 8 minutes per change, requests lost during each replacement (8 of 179), and no host left on small clouds with strict anti-affinity (`No valid host was found`, 2026-10-29).
 
-**The shared entry point answers a real need**, that of hosting providers ([profile B](../concepts/audiences.md#b-hosting-provider-or-managed-services-company)): many domains behind few public IPv4 addresses, TLS kept by each tenant. It is not the usual design across projects, where each project exposes itself with its own load balancer, which other readers ([profile A](../concepts/audiences.md#a-platform-team-on-a-public-or-sovereign-cloud)) may prefer.
+**The shared entry point answers a real need**, that of hosting providers ([profile C](../concepts/audiences.md#c-hosting-provider-or-managed-services-company)): many domains behind few public IPv4 addresses, TLS kept by each tenant. It is not the usual design across projects, where each project exposes itself with its own load balancer, which other readers ([profile B](../concepts/audiences.md#b-teams-with-a-member-role)) may prefer.
 
 ## Options considered
 
 **Exposure**
 
 1. **The entry point routes to the tenants' instances.** Couples the entry point to every tenant.
-2. **Each tenant exposes itself with its own public load balancer only.** The usual design; costs a public address and a load balancer per tenant, which profile B cannot afford for many small customers.
+2. **Each tenant exposes itself with its own public load balancer only.** The usual design; costs a public address and a load balancer per tenant, which profile C cannot afford for many small customers.
 3. **Each tenant exposes one service address per domain, published through the shared entry point or through its own public address, chosen per tenant** (chosen).
 
 **Delivery of the routes to the entry point**

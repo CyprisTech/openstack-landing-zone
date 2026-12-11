@@ -8,20 +8,32 @@ Below, for each profile: what it needs, what is hard for it, what the landing zo
 
 These are profiles of audience, A to D; they are not the test profiles `private-cloud` and `public-cloud` of [ADR-0014](../adr/0014-profiles.md).
 
-The whole architecture works with a member role only (profiles A and B); a cloud operator (profile C) also provides planes as external networks; a platform services team (profile D) runs its services on the planes.
+The main audience is profile A, the platform team of a private OpenStack cloud: OpenStack is first a private cloud, and most of them already run projects. The whole architecture also works with a member role only (profile B); a hosting provider (profile C) publishes many customers through one entry point; a platform services team (profile D) runs its services on the planes.
 
-### A. Platform team on a public or sovereign cloud
+### A. Platform team of a private OpenStack cloud
 
-A company, a public body or a software vendor running several applications or teams in several projects at a provider (OVHcloud, Infomaniak, Cleura, a Sovereign Cloud Stack cloud), with a **member role** only.
+An organisation that runs its own OpenStack cloud, in production for years or arriving from VMware, and whose platform team hosts several teams on it: business units, applications, research groups. The team administers the cloud and works with infrastructure as code. Most such clouds already hold projects built by hand; the landing zone takes them in one at a time.
 
 | | |
 |---|---|
-| Needs | Isolate applications or teams from each other; share a few common services (entry point, monitoring, internal services); no administrator rights |
+| Needs | One way of organising projects that every new team follows; isolation it can prove to an auditor; common services shared without opening the teams to each other; the projects that already run brought into that frame, without a big-bang migration |
+| What is hard | Projects grown by hand: a few shared networks, rules nobody reads, a floating IP per application; no convention across projects (names, ranges, what one project hands to another); isolation never tested; each new team set up differently; names, ranges and MTU that tenants can rely on |
+| Answered | One project per tenant and per shared service; planes provided as the cloud's external networks with address translation, routed in a shared address scope or as segments of the operator in `v0.7` ([spec](../specs/operator-segments.md)), or built in a hub project; the [planes contract](../reference/planes-contract.md) (MTU, reserved ranges); projects, quotas, flavors and images with [`cloud-baseline`](https://github.com/CyprisTech/terraform-openstack-cloud-baseline); [existing projects](../guides/existing-projects.md) connected, taken over or rebuilt beside, one at a time; the [isolation test](../guides/check-isolation.md) after each change, its report kept as [audit evidence](../guides/check-isolation.md#as-audit-evidence); a tenant [added](../guides/add-a-tenant.md) without touching the others |
+| Outside the landing zone | Operating the cloud itself: deployment, upgrades, databases of OpenStack. For an organisation leaving VMware, the migration itself: moving the virtual machines and Windows workloads, backup and recovery, a self-service portal, enterprise single sign-on, chargeback ([coming from VMware](coming-from-vmware.md)) |
+
+### B. Teams with a member role
+
+A team that runs several applications or groups in several projects on a cloud it does not administer, with a **member role** only: a department on the central IT cloud of its organisation, a laboratory on a national research cloud (Arbutus, cPouta, Jetstream2), a company or a public body at a public or sovereign provider (OVHcloud, Infomaniak, Cleura, a Sovereign Cloud Stack cloud). The member role is first a least-privilege property, which profile A uses too; the `public-cloud` test profile covers this case, and has not run on a public cloud yet.
+
+
+| | |
+|---|---|
+| Needs | Isolate applications or teams from each other; share a few common services (entry point, monitoring, internal services); no administrator rights on the cloud |
 | What is hard | No external network of one's own and no routing without address translation; network sharing between projects may be forbidden (scs-0126 recommends it); a limit of projects per customer (3 by default at Cleura) and of RBAC policies; every load balancer and public address is billed; providers differ (Octavia, Designate, flavors) |
 | Answered | One project per tenant; planes built in a hub project with member credentials only, in one or several regions; a check of the cloud's limits before the first apply (network sharing allowed, quotas, number of projects); isolation test; a tenant added without touching the others; observability pushed to your receivers; availability zones |
 | Outside the landing zone | Projects administered by several organisations; connection to on-premises networks; single sign-on across projects (the provider's IAM) |
 
-### B. Hosting provider or managed-services company
+### C. Hosting provider or managed-services company
 
 One project per customer, many customers, many domains: the case of a host running websites and business applications for small companies.
 
@@ -31,17 +43,6 @@ One project per customer, many customers, many domains: the case of a host runni
 | What is hard | The cost of a public address and a load balancer per customer; the customers' TLS certificates; publishing a domain without an outage; billing per customer; backing up the customers' data |
 | Answered | Shared entry point routing by SNI to each tenant's service address without decrypting, client address kept (PROXY v2); a domain published in seconds without replacing anything nor losing a request; a tenant exposed with its own address instead; certificates obtained by each tenant (ACME DNS-01); backups of the customers' data through an integration point; isolation test to rerun and show |
 | Outside the landing zone | The backup tool itself; self-service onboarding and billing (the cloud's foundation); WAF and DDoS protection |
-
-### C. Operator of a private OpenStack cloud
-
-An IT department or a host running its own OpenStack, with administrator rights, providing common planes (publication, observability, internal services) to its tenants.
-
-| | |
-|---|---|
-| Needs | Planes with a stable contract for its tenants, and a frame to consume them |
-| What is hard | Names, ranges and MTU that tenants can rely on; address translation or routing; creating projects and quotas; shared DNS zones |
-| Answered | Operator planes as external networks with address translation; in `v0.7`, routed in a shared address scope, or segments given to each project behind the operator's gateway ([spec](../specs/operator-segments.md)); the [planes contract](../reference/planes-contract.md) (MTU, reserved ranges); projects, quotas, flavors and images with [`cloud-baseline`](https://github.com/CyprisTech/terraform-openstack-cloud-baseline) |
-| Outside the landing zone | Operating the cloud itself: deployment, upgrades, databases of OpenStack |
 
 ### D. Platform services team
 
@@ -58,13 +59,21 @@ The team that runs a service for every tenant: observability, security and audit
 
 ### E. Teams wanting Kubernetes on OpenStack
 
-Kubernetes is a tenant type of the landing zone ([ADR-0003](../adr/0003-scope-and-boundary.md), D3), useful to profiles A and B on clouds without a managed offer.
+Kubernetes is a tenant type of the landing zone ([ADR-0003](../adr/0003-scope-and-boundary.md), D3), useful to profiles A and B on clouds without a managed Kubernetes offer.
 
 | | |
 |---|---|
 | What is hard | Cluster API and moving its management into the cluster; building the node image; the cloud controller manager and Octavia; the CNI's MTU; a clean teardown |
 | Answered | Self-managed cluster, ClusterClass, node image built with image-builder, Cilium with its MTU, Gateway API ingress, metrics pushed by the cluster's Prometheus, creation and teardown scripted; the lifecycle the landing zone requires (addresses kept, credential rotation, administration path), upgrades and scaling left to Cluster API; the shared cluster, a Kubernetes cluster for shared services ([shared cluster](../../stacks/shared/kubernetes/README.md)) |
 | Outside the landing zone | Kubernetes as a service, clusters created by their users on request (Magnum, Azimuth or Gardener do it; the landing zone gives each tenant project its cluster, declared by the platform team); multi-tenancy inside a cluster; application GitOps |
+
+## Research computing
+
+Research computing meets the landing zone in three cases.
+
+1. **An institution organising several projects on a national research cloud** (Arbutus, cPouta, Jetstream2, Nectar with advanced networking): profile B. The landing zone adds shared services and one entry point across the institution's projects, and the isolation test. Quotas are tight on some of these clouds (one router, or two floating IPs, per project by default).
+2. **An operator of a research cloud with one network shared by every project**, isolation by security groups only, no tenant routers (NREC, Nectar classic, CERN): not covered today, as the landing zone needs tenant routers; a segment shared by several tenants is planned for `v0.7`, and the isolation test becomes the main evidence there.
+3. **Trusted research environments** (sensitive research data): project zones as private tenants (`vm`, exposure `none`); egress through the shared egress only, with an allow-list per tenant; shared services on the internal services plane; the access portal (remote desktop, JupyterHub) as a shared service reached by its users, with a path into the chosen project zones ([ADR-0020](../adr/0020-paths-into-tenants-and-published-shared-services.md), `v0.7`); the isolation test report as evidence for accreditation. The data airlock, the remote desktop application, strong authentication and session recording stay outside, as integration points.
 
 ## The reader
 
@@ -97,15 +106,16 @@ The [Scope](../../README.md#scope) section of the README shows these levels and 
 
 | Need | A | B | C | Answer |
 |---|---|---|---|---|
-| Isolation between tenants, proven | ● | ● | ● | security groups at every target, executable test |
-| Planes built with a member role | ● | ○ | | hub project, RBAC sharing, transit router |
-| Planes provided by the operator | | ○ | ● | external networks with address translation; routed, or segments of the operator, in `v0.7` |
-| One entry point for many domains | ○ | ● | | SNI passthrough to service addresses, routes updated in place |
-| Certificates of the published domains | ○ | ● | | ACME DNS-01 in each tenant |
-| Observability across tenants | ● | ● | ○ | integration point: metrics, logs and audit pushed to your receivers |
-| Availability zones, regions, recovery of the architecture | ● | ● | ○ | spread over hosts and zones, an entry point per region, rebuild from code; the failover is yours |
+| Isolation between tenants, proven | ● | ● | ● | security groups at every target, executable test, its report kept as audit evidence |
+| Projects that already run, brought in | ● | ○ | ○ | connected to the planes, taken over or rebuilt beside, one project at a time ([existing projects](../guides/existing-projects.md)) |
+| Planes built with a member role | ○ | ● | ○ | hub project, RBAC sharing, transit router |
+| Planes provided by the operator | ● | | ○ | external networks with address translation; routed, or segments of the operator, in `v0.7` |
+| One entry point for many domains | ○ | ○ | ● | SNI passthrough to service addresses, routes updated in place |
+| Certificates of the published domains | ○ | ○ | ● | ACME DNS-01 in each tenant |
+| Observability across tenants | ● | ● | ● | integration point: metrics, logs and audit pushed to your receivers |
+| Availability zones, regions, recovery of the architecture | ● | ● | ● | spread over hosts and zones, an entry point per region, rebuild from code; the failover is yours |
 | Egress, DNS, time, mirrors | ● | ● | ● | declared egress, with an optional shared egress; resolvers and time from the cloud; mirrors as an integration point (`v0.8`) ([ADR-0016](../adr/0016-network-services-and-edge-by-level.md)); IPv4, IPv6 after `v1.0` ([ADR-0015](../adr/0015-ipv6.md)) |
-| Backups of tenant data, secrets | ● | ● | ○ | integration points |
+| Backups of tenant data, secrets | ● | ● | ● | integration points |
 | Single sign-on, quotas, cost, self-service | ● | ● | ● | not covered: the cloud's foundation |
 
 ● central need · ○ secondary need
