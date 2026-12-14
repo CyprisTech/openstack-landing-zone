@@ -26,6 +26,7 @@ env:
     stacks/tenants/vm
     stacks/tenants/kubernetes
     tests/fixtures/receiver
+    tests/fixtures/legacy
     tests/fixtures/acme
     tests/fixtures/resolver
 
