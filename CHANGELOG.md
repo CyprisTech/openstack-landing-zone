@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Guide [migrate a project of virtual machines](docs/guides/migrate-a-vm-project.md) (rebuild beside): the tenant built beside, the data moved, the route published first, the name switched last under requests, the roll back, the old project retired. The campaign runs it as an optional scene (`lz campaign private-cloud migrate-vm`, steps `migrate-build`, `migrate-data`, `migrate-route`, `migrate-switch`, `migrate-rollback`) with clouds entries `legacy` and `migrated`; the test project of type `existing` gets an optional service (a data volume, a page on a floating IP, the DNS record of its name).
+
 ### Fixed
 
 - The teardown skips the stacks never applied (a campaign stopped early, or one that runs a few steps) instead of failing on them and leaving the applied ones up.

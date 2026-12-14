@@ -30,7 +30,7 @@ Nothing forces a single migration: projects come in one at a time, and the other
 
 **Take over.** Write the project as a tenant stack, starting from [`vm`](../../stacks/tenants/vm/README.md) (exposed, or private), with the same names, ranges and rules as the objects, then import them with `import` blocks as [terraform-openstack-tenant's takeover guide](https://github.com/CyprisTech/terraform-openstack-tenant/blob/main/docs/takeover.md) describes. The plan must import every object and create or destroy nothing. Instances are the exception: the provider does not record the port of an imported instance, so taking one over replaces it. Keep their data on volumes and let them be replaced, or leave them out of the stack.
 
-**Rebuild beside.** [Add a tenant](add-a-tenant.md), deploy the workload into it, switch its domains with a [publication](publish-a-domain.md), then delete the old project.
+**Rebuild beside.** [Add a tenant](add-a-tenant.md), deploy the workload into it, switch its domains with a [publication](publish-a-domain.md), then delete the old project. Step by step, with the data, the switch of the name under requests and its roll back: [migrate a project of virtual machines](migrate-a-vm-project.md).
 
 What the cloud operator owns (projects, quotas, users, roles, external networks) is level 1: adopt it as it is, or take it over with [cloud-baseline](https://github.com/CyprisTech/terraform-openstack-cloud-baseline) on a private cloud.
 

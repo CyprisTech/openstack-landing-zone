@@ -78,6 +78,7 @@ The steps of the campaign, in the order it runs them, with the section of each a
 | `direct`, `direct-k8s` | 9, direct exposure | 2 min 40, 1 min 20 |
 | `hostile` | 9, hostile route (interface mode) | 40 s |
 | `legacy-up`, `legacy-check`, `legacy-detach`, `legacy-down` | the optional scene of the project of type `existing` | 65-68 s, 1 s, 9-10 s, 17 s |
+| `migrate-build`, `migrate-data`, `migrate-route`, `migrate-switch`, `migrate-rollback` | the optional scene of the move to a tenant built beside (sequence `migrate-vm`, not in `full`) | not measured yet |
 | `plans` | every plan empty | 25 s |
 | `teardown`, `leftovers` | 10 | 8 min 40, 1 min 30 |
 | **Total** | | **about 1 h 30** without incident |
@@ -547,3 +548,21 @@ A project built by its owner outside the landing zone, kept as it is and joined 
 | `legacy-down` | after the teardown: the project is still there, then its configuration is destroyed | the instance still answers after `lz teardown`; nothing left in the project |
 
 The teardown of the campaign leaves the stack (`[options.teardown] keep` of the scenario): it is the owner's, not `lz`'s. Record the result in the [test results](../concepts/test-results.md) once the scene has run in both plane modes.
+
+## The move to a tenant built beside (optional scene)
+
+The project of the scene above moved to a `vm` tenant behind the entry point, as in [migrate a project of virtual machines](../guides/migrate-a-vm-project.md). It runs when the campaign configuration has clouds entries named `legacy` and `migrated`; without both the steps do nothing and say so. It is not part of `full`: run it on its own, `lz campaign private-cloud migrate-vm` (prep, planes, receiver, ACME authority, entry point, `legacy-up`, the scene, `legacy-detach`, the teardown, `legacy-down`, the leftover check).
+
+`migrated` needs a project of its own, with the quotas of `web` less one instance (`instance_count = 1`), or the project of `web` in a configuration without the `web` entry: a hub plane takes one attachment per project, and every configured member is attached.
+
+With `migrated` in the configuration, `legacy-up` also gives the project its service (input `service` of `tests/fixtures/legacy`): a 1 GB data volume, a page in HTTPS (port 443, nginx with a self-signed certificate) behind a floating IP of its `egress_network`, open to every source like most such pages, and the A record `legacy.<test_zone>`, TTL 30 s, on that floating IP. Beyond the scene of the project of type `existing`, the project needs 1 volume and 1 floating IP more. The owner's configuration writes the record with the project's credential: the test zone must be a zone of the DNS service (Designate) the project may write to, its own or one shared with it (`test_zone_id` in the configuration skips the lookup by name). `name_server` must answer for that zone from this machine, which needs `dig`, `curl` and `rsync`. The ACME authority gives the tenant its certificate: its `tenants` input has `migrated = ["legacy.<test_zone>"]`.
+
+| Step | What it does | Expected |
+|---|---|---|
+| `migrate-build` | the `vm` stack applied for `migrated` (attached to the planes since step `planes`; its own state, as `web` and `private`) with `domains = ["legacy.<test_zone>"]`, then the transit routes | the instance answers through its bastion; cloud-init without error |
+| `migrate-data` | `/srv/data` copied with `rsync` from the project's instance to this machine, then to the tenant's instance, each leg through the bastion of its project; the marker's checksum verified there | `sha256sum -c` passes; the checksum is the project's |
+| `migrate-route` | the tenant's request (`request-domains.sh`) and the publication, while the record still points to the project | HTTPS through the entry point (`curl --resolve`) answers, the certificate checked; the name still resolves to the page's floating IP |
+| `migrate-switch` | the record moved to the entry point's address (the owner's configuration applied with `service.record.target`), while a client requests `https://legacy.<test_zone>/` every 0.2 s, resolving the name at `name_server` each time and asking the address it gets: the project's page or the tenant through the entry point (availability only: the certificate is checked by `migrate-route`) | no request failed; within 10 minutes, 10 answers in a row from the entry point. Measured: the requests, those that failed, those each side answered, the time until the name moved |
+| `migrate-rollback` | the same switch reversed (the record back on the page), then forward again | the same, each way |
+
+Then `legacy-detach` keeps the service as the scene left it (the record on the entry point), the teardown removes `migrated` and leaves the project, `legacy-down` removes the project with its volume, floating IPs and record, and the leftover check finds nothing in either project. The requests of each switch are also in `https.txt`. Record the result in the [test results](../concepts/test-results.md) once the scene has run in both plane modes.
