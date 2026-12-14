@@ -85,3 +85,30 @@ variable "bastion_placement" {
     error_message = "bastion_placement is \"own-network\" or \"stack-network\"."
   }
 }
+
+variable "service" {
+  description = <<-EOT
+    The project's service, moved by the scene of the move to a tenant built beside it
+    (docs/guides/migrate-a-vm-project.md); null (the default): the instance alone.
+    - sources: ranges allowed on the page (HTTPS, port 443), on its floating IP of egress_network.
+    - volume_size, volume_zone: the data volume, mounted on /srv/data, holding a marker file and its
+      checksum (marker.sha256); the volume is the instance's second disk (/dev/vdb: a flavor without
+      ephemeral disk).
+    - record: the A record <name>.<zone> of the service, in an existing DNS zone the project may write
+      to (its own, or one shared with it; zone_id skips the lookup by name), on target, or on the
+      page's floating IP when target is null.
+  EOT
+  type = object({
+    sources     = list(string)
+    volume_size = optional(number, 1)
+    volume_zone = optional(string)
+    record = optional(object({
+      zone    = string
+      zone_id = optional(string)
+      name    = optional(string, "legacy")
+      target  = optional(string)
+      ttl     = optional(number, 30)
+    }))
+  })
+  default = null
+}
