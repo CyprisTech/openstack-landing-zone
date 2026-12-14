@@ -120,7 +120,7 @@ name     = "migrated"               # the project above, rebuilt beside: behind 
 type     = "vm"
 optional = true                     # only with a clouds entry named migrated
 cidr     = "10.27.0.0/24"
-planes   = { publication = "tenant", observability = "tenant" }
+planes   = { publication = "tenant", observability = "tenant", internal = "tenant" }  # as web
 values   = { exposure = "entry-point", egress = "router", instance_count = 1 }
 
 [[shared-services]]
