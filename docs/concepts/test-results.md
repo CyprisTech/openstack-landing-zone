@@ -29,6 +29,7 @@ The release campaign of v0.6 (2026-11-27, `main` at 862e7be), run with [`lz camp
 | Exposure change of the VM tenant | the service address on its own public address, then back behind the entry point | ✅ 12/12, then 12/12 | ✅ 12/12, then 12/12 |
 | Exposure change of the published cluster | the ingress on its own public address, then back behind the entry point | ✅ 12/12, then 12/12 | ✅ 12/12, then 12/12 |
 | Deletion of a cluster with volumes | the shared cluster deleted with `delete-cluster.sh` while a claim of the volume check is still bound: its Cinder volume goes with it | ✅ | ✅ |
+| Project of type existing | a short run on 2026-12-14 (the planes and the receiver only): a project built by its owner attached to the planes, the row `lz check` gives it (it reaches the receiver), detached, kept through the teardown, then removed. Its denied rows need the other members: the next full campaign checks them | ✅ 1/1, no leftover | ✅ 1/1, no leftover |
 | Teardown | in three waves, no leftover in any project, load balancers and volumes included | ✅ | ✅ |
 
 **Requests under load** are sent at a fixed pace (every 0.2 s through the entry point, every 2 s to the shared service) for as long as the change lasts: their count follows the duration of the step, not a throughput. Compare the failure rates, not the counts.
