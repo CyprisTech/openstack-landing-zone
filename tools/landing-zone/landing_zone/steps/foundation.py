@@ -226,13 +226,18 @@ def request_domains(ctx):
     the entry point (ADR-0016, D5); the campaign plays the reviewer."""
     for key in PUBLISHING:
         if ctx.has(key) and ctx.tofu.deployed(ctx.stack(key)):
-            stack = ctx.stack(key)
-            cmd = ["scripts/request-domains.sh", stack, "--tool", ctx.tool]
-            result = ctx.runner.run(cmd, cwd=ctx.root, env=stack.env(), check=False)
-            if result.stdout.strip() and not ctx.runner.verbose:  # a recorded step showed it already
-                ctx.runner.echo(result.stdout.strip())
-            if result.returncode != 0:
-                raise StepFailed(f"request-domains.sh failed for {key}:\n{result.stderr.strip()}")
+            request_domain(ctx, key)
+
+
+def request_domain(ctx, key):
+    """The merge request of one tenant: its published_domains written into the domains file."""
+    stack = ctx.stack(key)
+    cmd = ["scripts/request-domains.sh", stack, "--tool", ctx.tool]
+    result = ctx.runner.run(cmd, cwd=ctx.root, env=stack.env(), check=False)
+    if result.stdout.strip() and not ctx.runner.verbose:  # a recorded step showed it already
+        ctx.runner.echo(result.stdout.strip())
+    if result.returncode != 0:
+        raise StepFailed(f"request-domains.sh failed for {key}:\n{result.stderr.strip()}")
 
 
 @step(

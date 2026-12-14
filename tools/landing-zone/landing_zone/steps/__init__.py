@@ -8,7 +8,7 @@ STEPS = {}
 GUIDES = {}
 
 # The modules of steps, one per family; importing them registers their steps.
-FAMILIES = ["foundation", "shared", "published", "end", "upgrade", "legacy"]
+FAMILIES = ["foundation", "shared", "published", "end", "upgrade", "legacy", "migrate"]
 
 
 def step(name, guide=()):

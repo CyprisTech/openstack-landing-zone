@@ -29,6 +29,12 @@ try        = ["foundation", "tenant-published", "cluster-published", "internal-o
 full       = ["foundation", "legacy", "shared", "published", "end"]
 # The scene of the project of type existing (without a legacy entry in the configuration: nothing happens).
 legacy     = ["legacy-up", "legacy-check"]   # then legacy-detach and legacy-down, in end
+# The move of that project to a tenant built beside it (docs/guides/migrate-a-vm-project.md), with clouds
+# entries legacy and migrated (without them nothing happens). Not in full: run it with sequence migrate-vm.
+rebuild-beside = ["migrate-build", "migrate-data", "migrate-route", "migrate-switch", "migrate-rollback"]
+# A short run of the move: the services the two projects need, the scene, then the end without plans.
+migrate-vm = ["prep", "planes", "receiver", "acme", "edge", "legacy-up", "rebuild-beside", "legacy-detach", "teardown",
+              "legacy-down", "leftovers"]
 # From the previous release (lz campaign --from <tag>): the new release applied over its states, then
 # the scenario without the steps that created them.
 from-previous = ["migrate", "tour-shared", "accept-shared", "consumer", "volume", "rotate", "upgrade", "shared-down", "published", "end"]
@@ -108,6 +114,14 @@ type     = "existing"
 optional = true                     # only with a clouds entry named legacy
 cidr     = "10.25.0.0/24"
 planes   = { observability = "tenant", internal = "tenant" }
+
+[[tenants]]
+name     = "migrated"               # the project above, rebuilt beside: behind the entry point (sequence rebuild-beside)
+type     = "vm"
+optional = true                     # only with a clouds entry named migrated
+cidr     = "10.27.0.0/24"
+planes   = { publication = "tenant", observability = "tenant" }
+values   = { exposure = "entry-point", egress = "router", instance_count = 1 }
 
 [[shared-services]]
 name      = "internal-service"      # a shared service on virtual machines, the one the published cluster consumes
