@@ -13,7 +13,6 @@ The release campaign of v0.6 (2026-11-27, `main` at 862e7be), run with [`lz camp
 | Deployment | 12 stacks (with the internal service, the test ACME authority, the test resolver and the shared egress); empty plan after apply in every configuration; cloud-init without error on every instance | ✅ | ✅ |
 | Upgrade from v0.5.1 | v0.5.1 deployed with its own campaign (foundation and shared cluster), then this release applied over its states stack by stack under load, the shared cluster updated with `update-cluster.sh` from the administration sources, then the rest of the scenario | from empty | ✅ during the 21 min of applies, 5913 requests to the entry point and 527 to the shared service, none failed |
 | Upgrade from v0.4.0 | the v0.4.0 stacks applied, then the v0.5 stacks applied over them (2026-11-20) | ❌ the planes upgrade in place; every tenant with an egress fails (known issue: redeploy the tenant stacks) | not run |
-| Migration to the transit router | a running tenant moved from host routes to the transit router | not run | not run |
 | Isolation, shared cluster | the rows `lz check` produces with the shared cluster (88), before and after the Kubernetes upgrade | ✅ 88/88 | ✅ 88/88 |
 | Isolation, published cluster | the rows `lz check` produces with the published cluster and the internal service (96: the private tenant, the shared egress, name resolution, IPv6, the load balancers outside the entries, the revision of each cluster's stack) | ✅ 96/96 | ✅ 96/96 |
 | Load balancers outside the entries | a `LoadBalancer` Service that is not an entry of the stack refused, an internal one open to every source refused, one at the address of an entry admitted, on both clusters | ✅ | ✅ |
@@ -43,6 +42,7 @@ Known limits, detailed in the findings below and in the [test procedure](../main
 - On hub planes, `shared/planes` is applied again after the tenants; until then the pushes time out and the agents retry.
 - The isolation test waits for the ingress address and the first push; a row **in error** (a timeout) is run again, a **wrong** row is a failure.
 - An instance that boots without Internet access misses its packages (cloud-init reports `error`): it must be replaced once its egress works.
+- Releases before v0.5 (host routes, no transit router) are not migrated in place: no upgrade path from them is supported, and none is tested; redeploy the tenant stacks (see the upgrade from v0.4.0 above). The upgrade from the previous release is the tested path.
 - Each stack has one router more, its transit router: a project hosting several stacks needs a router quota above the default of 10 (the shared services project of the scenario uses 10).
 - The failures during the Kubernetes upgrade on hub planes (24 of 511, none on operator planes) have no recorded cause: the load counts them without their time or their exit code, and a request through the bastion fails on SSH as well as on the service.
 - CAAPH v0.6.6 created no duplicate Helm release proxies. v0.5.1, which the upgrade campaign deploys first, still repairs them in `create-cluster.sh`.
