@@ -477,6 +477,7 @@ def certificate_rows(d, args):
         """Whether the domain, reached through the entry point, presents a certificate for its
         name that chains to the test authority."""
         ctx = ssl.create_default_context(cadata=root)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         try:
             with socket.create_connection((d.public_ip, 443), timeout=10) as sock:
                 with ctx.wrap_socket(sock, server_hostname=domain):
