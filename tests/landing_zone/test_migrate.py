@@ -6,8 +6,8 @@ import subprocess
 import unittest
 from unittest import mock
 
-from test_foundation import inputs
-from test_legacy import CLOUDS, MEMBERS, STACKS_WITH_LEGACY, scene
+from test_foundation import context, inputs
+from test_legacy import CLOUDS, MEMBERS, STACKS_WITH_LEGACY, answer, scene
 
 from landing_zone import scenario
 from landing_zone.report import StepReport
@@ -53,6 +53,21 @@ class OptionalSceneTest(unittest.TestCase):
                     # A public page, and the record of its name on the page (no target yet).
                     self.assertEqual(written["service"]["sources"], ["0.0.0.0/0"])
                     self.assertEqual(written["service"]["record"], {"zone": "example.org", "name": "legacy"})
+
+
+class ShortRunTest(unittest.TestCase):
+    def test_the_planes_attach_only_the_members_the_configuration_provides(self):
+        """A short run without web (migrated may take its project): web is not attached, nothing fails."""
+        attachments = {
+            "web": {"stack": "web", "cidr": "10.21.0.0/24", "planes": {"publication": "tenant"}, "existing": False},
+            "migrated": {"stack": "migrated", "cidr": "10.27.0.0/24", "planes": {"publication": "tenant"},
+                         "existing": False, "optional": True},
+        }  # fmt: skip
+        clouds = {k: v for k, v in MOVING.items() if k != "web"}
+        config = {"clouds": clouds, "site": "t1", "ssh_user": "ops", "planes": {"gateway": {"publication": {"mode": "gateway"}}}}
+        ctx = context(answer, stacks=STACKS_MOVING, options={"planes": {"attachments": attachments}}, config=config)
+        load()["planes"](ctx, StepReport("planes"))
+        self.assertEqual(list(inputs(ctx, "planes")["attachments"]), ["migrated"])
 
 
 class BuildTest(unittest.TestCase):
