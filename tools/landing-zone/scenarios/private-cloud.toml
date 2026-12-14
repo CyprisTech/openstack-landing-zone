@@ -11,6 +11,10 @@ acme             = "tests/fixtures/acme"
 resolver         = "tests/fixtures/resolver"
 egress           = "stacks/shared/egress"
 entry-point      = "stacks/shared/entry-point"
+# The project of the organisation kept as it is (type existing): built by its owner, with a state of its
+# own; lz attaches it to the planes and never touches it. Only when the campaign configuration has a
+# clouds entry named legacy (an optional scene: docs/guides/existing-projects.md, Connect).
+legacy           = "tests/fixtures/legacy"
 
 [sequences]
 foundation = ["prep", "planes", "receiver", "acme", "service-internal-service", "resolver", "egress", "edge", "tenant-web", "tenant-private",
@@ -19,10 +23,12 @@ shared     = ["service-shared", "transit", "cluster-shared", "tour-shared", "acc
               "upgrade", "shared-down"]
 published  = ["tenant-published", "cluster-published", "internal-open", "transit", "tour", "publish", "accept", "direct",
               "direct-k8s", "hostile"]
-end        = ["plans", "teardown", "leftovers"]
+end        = ["plans", "legacy-detach", "teardown", "legacy-down", "leftovers"]
 # lz try: the deployment steps only, with the test fixtures, no check.
 try        = ["foundation", "tenant-published", "cluster-published", "internal-open", "transit", "publish"]
-full       = ["foundation", "shared", "published", "end"]
+full       = ["foundation", "legacy", "shared", "published", "end"]
+# The scene of the project of type existing (without a legacy entry in the configuration: nothing happens).
+legacy     = ["legacy-up", "legacy-check"]   # then legacy-detach and legacy-down, in end
 # From the previous release (lz campaign --from <tag>): the new release applied over its states, then
 # the scenario without the steps that created them.
 from-previous = ["migrate", "tour-shared", "accept-shared", "consumer", "volume", "rotate", "upgrade", "shared-down", "published", "end"]
@@ -43,6 +49,11 @@ default_state = ["web", "shared"]
 
 [options.plans]
 skip = ["shared"]   # removed by shared-down before the end
+
+# What the teardown leaves: the project of its owner. lz removes what it deployed, and never what an
+# existing project holds; step legacy-down removes the fixture itself, after the teardown.
+[options.teardown]
+keep = ["legacy"]
 
 # The attachments of the planes stack: the project of a stack, its range, the role it has on
 # each plane. Only those whose stack is in the scenario are written.
@@ -90,6 +101,13 @@ type   = "kubernetes"
 cidr   = "10.24.0.0/24"
 planes = { publication = "tenant", observability = "tenant", internal = "tenant" }
 values = { exposure = "entry-point", egress = "router" }
+
+[[tenants]]
+name     = "legacy"                 # a project kept as it is: attached to the planes, nothing deployed in it
+type     = "existing"
+optional = true                     # only with a clouds entry named legacy
+cidr     = "10.25.0.0/24"
+planes   = { observability = "tenant", internal = "tenant" }
 
 [[shared-services]]
 name      = "internal-service"      # a shared service on virtual machines, the one the published cluster consumes

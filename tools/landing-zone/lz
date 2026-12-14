@@ -96,7 +96,7 @@ COMMANDS = {
     "status": ("what is deployed: the resources of each stack by family, the clusters", None),
     "update-clusters": ("each deployed cluster takes the manifests of its stack (update-cluster.sh)", None),
     "upgrade": ("this release applied over the deployed one, stack by stack (the step migrate)", ["migrate"]),
-    "teardown": ("destroy everything, in waves, then check that nothing is left", ["teardown", "leftovers"]),
+    "teardown": ("destroy everything, in waves, then check that nothing is left", ["legacy-detach", "teardown", "legacy-down", "leftovers"]),
     "campaign": ("the test campaign: deployment, checks, teardown (default: the sequence full)", ["full"]),
 }
 

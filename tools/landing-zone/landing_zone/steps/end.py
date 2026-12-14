@@ -25,6 +25,10 @@ WAVES = [
 def plans(ctx, report):
     """Every stack of the scenario plans no change, but those removed before the end."""
     skip = set(ctx.scenario.options.get("plans", {}).get("skip", []))
+    # The stack of an optional member that the campaign has no project for, or never deployed, is not planned.
+    configured = ctx.config.get("clouds", {})
+    optional = [m["name"] for kind in ctx.scenario.members.values() for m in kind if m.get("optional")]
+    skip |= {n for n in optional if not configured.get(n) or not ctx.tofu.deployed(ctx.stack(n))}
     keys = [k for k in ctx.scenario.stacks if k not in skip]
     drifted = []
     for key in keys:
@@ -56,6 +60,8 @@ def teardown(ctx, report):
     others = [k for k in ctx.scenario.stacks if k not in listed]
     waves[0] += [k for k in others if ctx.scenario.stacks[k].startswith("stacks/tenants/")]
     waves[1] += [k for k in others if not ctx.scenario.stacks[k].startswith("stacks/tenants/")]
+    keep = set(ctx.options.get("teardown", {}).get("keep", []))  # the projects of their owners
+    waves = [[k for k in wave if k not in keep] for wave in waves]
     keys = [k for wave in waves for k in wave]
 
     def remove(key, stream):

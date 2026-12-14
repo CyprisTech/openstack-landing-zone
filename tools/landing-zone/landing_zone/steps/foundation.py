@@ -105,6 +105,8 @@ def planes(ctx, report):
     options = ctx.options.get("planes", {})
     attachments = {}
     for name, spec in options.get("attachments", {}).items():
+        if spec.get("optional") and not ctx.config.get("clouds", {}).get(spec["stack"]):
+            continue  # a project the campaign configuration does not provide
         if ctx.has(spec["stack"]) or spec.get("existing"):  # an existing project: attached only
             attachments[name] = {"project_id": ctx.project_id(spec["stack"]), "cidr": spec["cidr"], "planes": spec["planes"]}
     inputs = dict(cloud=ctx.cloud("planes"), site=ctx.setting("site"), attachments=attachments,

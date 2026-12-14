@@ -77,7 +77,8 @@ def load(path):
                 raise ScenarioError(f"{path.name}: {kind} {name}: type one of {', '.join(types)}")
             # The name of its attachment in the planes stack: its own, or an earlier one kept.
             attachments[member.get("attachment", name)] = {"stack": name, "cidr": member["cidr"], "planes": member["planes"],
-                                                            "existing": types[member["type"]] is None}  # fmt: skip
+                                                            "existing": types[member["type"]] is None,
+                                                            "optional": bool(member.get("optional"))}  # fmt: skip
             if types[member["type"]]:
                 stacks[name], states[name] = types[member["type"]], name
     return Scenario(

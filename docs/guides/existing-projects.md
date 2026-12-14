@@ -34,6 +34,18 @@ Nothing forces a single migration: projects come in one at a time, and the other
 
 What the cloud operator owns (projects, quotas, users, roles, external networks) is level 1: adopt it as it is, or take it over with [cloud-baseline](https://github.com/CyprisTech/terraform-openstack-cloud-baseline) on a private cloud.
 
+## Connect, step by step
+
+A project of type `existing` is joined to the planes by two hands: `lz` declares the attachment, and the project's owner joins the planes from the project.
+
+1. **Declare the project** in the configuration of the deployment: `type = "existing"`, its range, its role on each plane. To let `lz check` probe it, add `probe = { jump, host }` (how to reach one of its instances, which also makes it a source) and `probe_addresses` (the addresses it declares as targets).
+2. **`lz deploy`** adds the attachment to `shared/planes`: the plane networks are shared with the project and its range is declared. Nothing is deployed in the project.
+3. **The owner joins the planes** from the project, as the [planes contract](../reference/planes-contract.md) says: a router gateway on each operator plane, or an interface and routes on each hub plane. With the module [`plane-attachment`](../concepts/plane-attachment.md) and [terraform-openstack-tenant](https://github.com/CyprisTech/terraform-openstack-tenant), the configuration is a few lines: [the test fixture](../../tests/fixtures/legacy/README.md) is one such configuration, with its own state. On a hub plane, apply `shared/planes` again afterwards (`lz deploy` again): the transit router finds the routers of the project only once they exist, and adds the route back to its range then.
+4. **Probe it with `lz check`**: the project is a target at the address it declares, and a source through its jump. `probe_addresses` is a map of names to addresses; the test probes the first of them (by name), or the instance of `probe`. The rules of the project itself stay its own: the test shows what the planes admit, not what the project allows inside.
+5. **To leave the planes**, the owner detaches the project (its configuration with no attachment) before the planes are removed: a hub plane cannot be removed while a router of the project holds an interface on it. `lz teardown` never destroys what a project of type `existing` holds.
+
+The campaign runs this scene when its configuration has a project for it ([test procedure](../maintainers/test-procedure.md#the-project-of-type-existing-optional-scene)).
+
 ## At scale
 
 Thousands of objects are not written by hand, one `import` block each:

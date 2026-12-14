@@ -32,7 +32,8 @@ class ArgumentsTest(unittest.TestCase):
     def test_each_command_runs_its_steps(self):
         entry = lz()
         self.assertEqual(entry.parse(["try", "private-cloud"])[1].items, ["try"])
-        self.assertEqual(entry.parse(["teardown", "private-cloud"])[1].items, ["teardown", "leftovers"])
+        self.assertEqual(entry.parse(["teardown", "private-cloud"])[1].items,
+                         ["legacy-detach", "teardown", "legacy-down", "leftovers"])
         self.assertEqual(entry.parse(["upgrade", "private-cloud"])[1].items, ["migrate"])
         self.assertEqual(entry.parse(["campaign", "private-cloud", "--from", "v0.5.1"])[1].items, ["from-previous"])
 

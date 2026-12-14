@@ -263,12 +263,23 @@ def own_rows(config, found):
     return out
 
 
-def check(ctx, config):
+def check(ctx, config, only=None):
     """The isolation of the deployment: the rows of its members (isolation.rows), written to
-    <work>/isolation-rows.json, then probed by tests/isolation/check.py. Returns the exit code."""
+    <work>/isolation-rows.json, then probed by tests/isolation/check.py. Returns the exit code.
+    only: the name of a member; only the rows that name it as source or target (a scene of the
+    campaign checks one project)."""
     found = members(ctx, config)
     rows = isolation.rows(found, receiver=receiver_endpoint(ctx))
     rows += own_rows(config, found)
+    if only:
+        rows = [r for r in rows if only in r["source"]["label"].split() or only in r["target"]["label"].split()]
+        # A member that is a source reaches something it should (isolation.rows drops the others): without
+        # such a row the project would be tested as a target only, and a probe that cannot connect at all
+        # would pass.
+        reaching = [r for r in rows if r["expected"] == "open" and r["source"]["label"].split()[0] == only]
+        if not ctx.runner.dry_run and not reaching:
+            print(f"no row where {only} is a source and reaches something: its probe is not set, or the receiver is not known")
+            return 1
     ctx.work.mkdir(parents=True, exist_ok=True)
     path = ctx.work / "isolation-rows.json"
     path.write_text(json.dumps(rows, indent=2) + "\n")

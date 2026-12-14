@@ -77,6 +77,7 @@ The steps of the campaign, in the order it runs them, with the section of each a
 | `accept` | 9 | 3 min 10 |
 | `direct`, `direct-k8s` | 9, direct exposure | 2 min 40, 1 min 20 |
 | `hostile` | 9, hostile route (interface mode) | 40 s |
+| `legacy-up`, `legacy-check`, `legacy-detach`, `legacy-down` | the optional scene of the project of type `existing` | 65-68 s, 1 s, 9-10 s, 17 s |
 | `plans` | every plan empty | 25 s |
 | `teardown`, `leftovers` | 10 | 8 min 40, 1 min 30 |
 | **Total** | | **about 1 h 30** without incident |
@@ -531,3 +532,18 @@ tofu -chdir=stacks/shared/planes destroy -auto-approve
 | Checkpoint | How |
 |---|---|
 | no leftover, in every project | servers, volumes, load balancers, floating IPs, routers, networks, ports, security groups, server groups, and the records of the DNS zones: all empty, except the node image if you keep it. `openstack loadbalancer list` needs the Octavia client plugin: an error is not an empty list |
+
+## The project of type existing (optional scene)
+
+A project built by its owner outside the landing zone, kept as it is and joined to the planes ([Connect](../guides/existing-projects.md#connect-step-by-step)). It runs when the campaign configuration has a clouds entry named `legacy`, the application credential of a project of its own (the project, its roles and quotas as for the other test projects: 5 routers, 2 instances, 1 floating IP, 3 security groups, 3 networks). Without that entry the steps do nothing and say so.
+
+`tests/fixtures/legacy` is the owner's configuration: one instance on its own network, a security group that admits SSH from its bastion only, an egress router and a bastion, with a state of its own. Its inputs are those of the receiver fixture (site, zones, image, flavor, `network_mtu`, `egress_network`, `bastion`, `users`, the key of the SSH user of the campaign included): write them in `tests/fixtures/legacy/terraform.tfvars` (git-ignored); the campaign gives the cloud and the attachment.
+
+| Step | What it does | Expected |
+|---|---|---|
+| `legacy-up` | the owner's configuration applied with the project's entry of the `attachments` output of the planes, then the planes stack applied again (on a hub plane, the transit router learns the project's routers then) | the instance answers through its bastion; cloud-init without error |
+| `legacy-check` | the isolation rows that name the project (`lz check`, member of type `existing` with `probe`); the step fails if the project is not a source that reaches something | every row as expected. The rows come from the members deployed: after the foundation (the sequence `full`), the project reaches the receiver and no service it does not consume, and no member reaches its instance on SSH; with the planes and the receiver only, one row, the project reaching the receiver |
+| `legacy-detach` | the owner's configuration with no attachment | the project and its instance stay; the planes can be removed |
+| `legacy-down` | after the teardown: the project is still there, then its configuration is destroyed | the instance still answers after `lz teardown`; nothing left in the project |
+
+The teardown of the campaign leaves the stack (`[options.teardown] keep` of the scenario): it is the owner's, not `lz`'s. Record the result in the [test results](../concepts/test-results.md) once the scene has run in both plane modes.

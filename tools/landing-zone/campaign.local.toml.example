@@ -32,6 +32,7 @@ vm               = "my-web"
 private          = "my-private"
 shared           = "my-k8s-shared"
 published        = "my-published"
+# legacy         = "my-legacy"   # optional: a project of its own for the scene of the project of type existing
 
 # The application credentials handed to the clusters (clouds.yaml entries).
 [cluster_clouds]

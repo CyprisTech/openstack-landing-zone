@@ -23,7 +23,9 @@ class ScenarioTest(unittest.TestCase):
                 s = scenario.load(path)
                 self.assertEqual(s.profile, path.stem)
                 steps = s.expand(["full"])
-                self.assertEqual(steps[-3:], ["plans", "teardown", "leftovers"])
+                self.assertEqual(steps[-1], "leftovers")
+                self.assertLess(steps.index("plans"), steps.index("teardown"))
+                self.assertLess(steps.index("teardown"), steps.index("leftovers"))
                 self.assertNotIn("full", steps)
 
     def test_public_cloud_runs_no_kubernetes(self):
