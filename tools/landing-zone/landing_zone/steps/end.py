@@ -14,6 +14,7 @@ from . import step
 # their consumers are gone; then the planes. Inside a wave nothing depends on anything else. A
 # stack of the scenario in no wave goes with the second.
 CLUSTERS = ["shared", "published"]
+SKIPPED = "skipped"  # what remove() returns for a stack that was never applied
 WAVES = [
     ["shared", "published", "web", "private", "egress-shared"],
     ["internal-service", "resolver", "egress", "entry-point", "receiver", "acme"],
@@ -65,7 +66,12 @@ def teardown(ctx, report):
     keys = [k for wave in waves for k in wave]
 
     def remove(key, stream):
-        """A stack, after its cluster when it has one; the error, or None."""
+        """A stack, after its cluster when it has one; the error, None, or SKIPPED when the stack was
+        never applied (a campaign stopped early, or one that runs a few steps): it has no state and
+        often no inputs file, and destroying it would fail and stop the waves (#92)."""
+        if not ctx.tofu.deployed(ctx.stack(key)):
+            ctx.runner.echo(f"{key}: not deployed, skipped")
+            return SKIPPED
         if key in ctx.options.get("clusters", CLUSTERS):
             try:
                 delete_cluster(ctx, key, kubeconfig(ctx, key))
@@ -77,7 +83,7 @@ def teardown(ctx, report):
             return f"{key}: {error}"
         return None
 
-    failed, destroyed, timings = [], 0, []
+    failed, destroyed, skipped, timings = [], 0, 0, []
     for number, wave in enumerate(waves, 1):
         if not wave:
             continue
@@ -87,10 +93,11 @@ def teardown(ctx, report):
             errors = list(pool.map(remove, wave, [len(wave) == 1] * len(wave)))
         timings.append(f"{number}: {round(time.monotonic() - started)} s")
         destroyed += errors.count(None)
-        failed += [e for e in errors if e]
+        skipped += errors.count(SKIPPED)
+        failed += [e for e in errors if e and e is not SKIPPED]
         if failed:  # the next wave depends on this one: stop, the leftovers step reports the rest
             break
-    report.measures["destroyed"] = f"{destroyed}/{len(keys)}"
+    report.measures["destroyed"] = f"{destroyed}/{len(keys)}" + (f", {skipped} never applied" if skipped else "")
     report.measures["waves"] = ", ".join(timings)
     if failed:
         raise StepFailed("; ".join(failed))

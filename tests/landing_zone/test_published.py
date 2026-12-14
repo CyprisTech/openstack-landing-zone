@@ -116,8 +116,20 @@ class HostileTest(unittest.TestCase):
         self.assertFalse(ctx.runner.commands)
 
 
+def applied(run, never=()):
+    """The state of every stack holds a resource, but those of the directories in never."""
+
+    def wrapped(cmd):
+        if cmd[0] == "tofu" and "state" in cmd and "list" in cmd:
+            return Result(0, "" if cmd[1].removeprefix("-chdir=") in never else "openstack_networking_network_v2.this\n")
+        return run(cmd)
+
+    return wrapped
+
+
 class TeardownTest(unittest.TestCase):
     def test_a_failure_stops_before_the_next_wave(self):
+        @applied
         def run(cmd):
             if "destroy" in cmd:
                 # The web tenant only: the private tenant shares its directory, with another state.
@@ -137,7 +149,7 @@ class TeardownTest(unittest.TestCase):
         self.assertEqual(entry.measures["destroyed"], "1/4")
 
     def test_the_waves_destroy_the_planes_last(self):
-        ctx = context(answer(), stacks=STACKS, states=STATES)
+        ctx = context(applied(answer()), stacks=STACKS, states=STATES)
         entry = StepReport("teardown")
         load()["teardown"](ctx, entry)
         destroyed = [c[1] for c, _ in ctx.runner.commands if "destroy" in c]
@@ -147,11 +159,21 @@ class TeardownTest(unittest.TestCase):
         self.assertEqual(len(entry.measures["waves"].split(", ")), 3)
 
     def test_an_external_service_is_not_destroyed(self):
-        ctx = context(answer(), stacks=STACKS, states=STATES)
+        ctx = context(applied(answer()), stacks=STACKS, states=STATES)
         ctx.external = {"receiver": {"receiver_url": "https://metrics.example.org/api/v1/write"}}
         entry = StepReport("teardown")
         load()["teardown"](ctx, entry)  # the receiver given by the configuration: not a stack
         self.assertEqual(entry.measures["destroyed"], "4/4")
+
+    def test_a_campaign_stopped_early_destroys_what_it_applied(self):
+        """#92: the tenants and the entry point were never applied (no state, no inputs file); the
+        teardown skips them and still destroys the planes."""
+        ctx = context(applied(answer(), never=("stacks/tenants/vm", "stacks/shared/entry-point")), stacks=STACKS, states=STATES)
+        entry = StepReport("teardown")
+        load()["teardown"](ctx, entry)
+        destroyed = [c[1] for c, _ in ctx.runner.commands if "destroy" in c]
+        self.assertEqual(destroyed, ["-chdir=stacks/shared/planes"])
+        self.assertEqual(entry.measures["destroyed"], "1/4, 3 never applied")
 
 
 if __name__ == "__main__":
