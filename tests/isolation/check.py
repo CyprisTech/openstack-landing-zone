@@ -148,7 +148,8 @@ def parse_args():
     ap.add_argument("--resolver", help="directory of the test resolver (tests/fixtures/resolver), used by the private tenant")
     ap.add_argument("--egress", help="directory of the shared egress (stacks/shared/egress)")
     ap.add_argument("--egress-tenant", help="the tenant with egress = shared: its directory or a file of its outputs")
-    ap.add_argument("--egress-allowed", default="http://archive.ubuntu.com/ubuntu/", help="URL of a declared name")
+    ap.add_argument("--egress-allowed", default="http://archive.ubuntu.com/ubuntu/dists/noble/Release",
+                    help="URL of a declared name: a file that exists (the mirror refuses its directory listings)")
     ap.add_argument("--egress-refused", default="https://openstack.org/", help="a URL of a name not declared")
     args = ap.parse_args()
     if not args.private and not args.rows:  # a file of rows (lz check) names its own members
