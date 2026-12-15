@@ -158,16 +158,17 @@ def switch(ctx, report, label, target):
         ctx.runner.echo(f"(requests on {domain(ctx)} during the {label}, until {STREAK} answers in a row from the {side})")
     else:
         clients.start()
+    changed = time.monotonic()  # the move is timed from the start of the change, the owner's apply included
     try:
         ctx.change_inputs("legacy", service=service(ctx, target))
         ctx.apply("legacy")
-        reached = clients.wait_for(side) if clients else True
+        reached = clients.wait_for(side, since=changed) if clients else True
     finally:
         if clients:
             clients.stop()
     if clients is None:
         return
-    moved = f", moved in {clients.moved} s" if reached else ""
+    moved = f", moved {clients.moved} s after the change started" if reached else ""
     report.measures[label] = clients.summary() + moved
     record(ctx, [f"requests during the {label}: {clients.summary()}{moved}"])
     if clients.failed:
@@ -207,12 +208,13 @@ class Clients(Requests):
         self._thread.join()
         self.stopped()
 
-    def wait_for(self, side):
-        """Whether the last STREAK answers came from side, within LIMIT seconds; the time it took is kept."""
-        started = time.monotonic()
+    def wait_for(self, side, since=None):
+        """Whether the last STREAK answers came from side, within LIMIT seconds of since (the start of
+        the change; now by default); the time from since to the first of those answers is kept."""
+        started = time.monotonic() if since is None else since
         while time.monotonic() - started < LIMIT:
-            if len(self._last) == STREAK and set(self._last) == {side}:
-                self.moved = round(time.monotonic() - started)
+            if len(self._last) == STREAK and {s for s, _ in self._last} == {side}:
+                self.moved = max(0, round(self._last[0][1] - started))
                 return True
             time.sleep(1)
         return False
@@ -239,8 +241,8 @@ class Clients(Requests):
             if side:
                 self.ok += 1
                 self.sides[side] += 1
-                self._last.append(side)
+                self._last.append((side, time.monotonic()))
             else:
                 self.failed += 1
-                self._last.append(None)
+                self._last.append((None, time.monotonic()))
             time.sleep(0.2)

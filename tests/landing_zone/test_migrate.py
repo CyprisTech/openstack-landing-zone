@@ -120,6 +120,28 @@ class ClientsTest(unittest.TestCase):
         self.assertIsNone(self.ask(None, "")[0])  # does not resolve
 
 
+class MoveTimeTest(unittest.TestCase):
+    def test_the_move_is_timed_from_the_start_of_the_change_to_the_first_answer_of_the_streak(self):
+        c = migrate.Clients(moving_scene())
+        since = 1000.0
+        for i in range(migrate.STREAK):  # the new side answers from 37 s after the change started
+            c._last.append(("entry point", since + 37 + i * 0.3))
+        with mock.patch.object(migrate.time, "monotonic", return_value=since + 45):
+            self.assertTrue(c.wait_for("entry point", since=since))
+        self.assertEqual(c.moved, 37)
+
+    def test_a_streak_that_is_not_all_from_the_side_does_not_end_the_move(self):
+        c = migrate.Clients(moving_scene())
+        for i in range(migrate.STREAK):
+            c._last.append(("project" if i == 3 else "entry point", 1000.0 + i))
+        times = iter([1000.0, 1000.0 + migrate.LIMIT + 1])
+        with (
+            mock.patch.object(migrate.time, "monotonic", side_effect=lambda: next(times)),
+            mock.patch.object(migrate.time, "sleep"),
+        ):
+            self.assertFalse(c.wait_for("entry point", since=1000.0))
+
+
 class SequenceTest(unittest.TestCase):
     def test_the_short_run_builds_beside_after_the_project_and_retires_it_last(self):
         path = scenario.Path(__file__).resolve().parents[2] / "tools/landing-zone/scenarios/private-cloud.toml"
