@@ -22,6 +22,8 @@ A tenant's services have one audience: the Internet directly, the Internet throu
 
 **Read:** [why](#why) and the [design areas](#design-areas) to evaluate it, [getting started](#getting-started) to deploy it, the [ADRs](docs/adr/README.md) for the reasoning.
 
+**Watch:** [the landing zone in three videos](https://www.youtube.com/playlist?list=PLTLXwh5C1khU): what it is, how to deploy it, how to prove its isolation.
+
 ## Contents
 
 - [Why](#why) · [Terms](#terms) · [Design areas](#design-areas) · [Principles](#principles) · [How it fits together](#how-it-fits-together)

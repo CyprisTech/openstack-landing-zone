@@ -2,6 +2,8 @@
 
 To see the landing zone deployed before writing your configuration, [`lz try`](../../tools/landing-zone/README.md#try-the-landing-zone) deploys its own scenario, with its test fixtures, on test projects.
 
+On video: [Deploy a landing zone](https://youtu.be/rdcgjIhRtJs) (3 min) follows this guide with `lz deploy`.
+
 To deploy your landing zone, two ways, the same result: [`lz deploy`](../../tools/landing-zone/README.md) applies the stacks from one configuration file, or you apply them yourself, stack by stack, in the order below. `lz` runs these same steps ([ADR-0018](../adr/0018-deployment-tool.md)), and every stack can still be applied by hand after a deployment with `lz`.
 
 One path for every cloud. Only step 1 depends on where the shared planes come from: the operator's external networks, or private networks you build in a hub project with a member role (on a public cloud, or on a private one that gives no planes). Every other stack takes its `plane_attachment` from step 1 and works the same way ([How a tenant joins a plane](../concepts/plane-attachment.md)). Deploy only the roles you need: [what you deploy, what we test](../reference/sizing-and-limits.md#what-you-deploy-what-we-test).
@@ -144,4 +146,4 @@ curl -k --resolve site-a.example.org:443:<public IP of the entry point> https://
 
 `-k`: without `certificates`, the tenants run in demonstration mode, with a self-signed certificate (a warning at every plan says so). For certificates clients trust, see [certificates](../guides/certificates.md).
 
-The answer shows the backend and the client address it received through the PROXY protocol. Then [check the isolation](../guides/check-isolation.md). Adding a tenant later: [add a tenant](../guides/add-a-tenant.md). Every step with its checkpoint and measured duration: [test procedure](../maintainers/test-procedure.md).
+The answer shows the backend and the client address it received through the PROXY protocol. Then [check the isolation](../guides/check-isolation.md) ([on video](https://youtu.be/Vy-eFmBW90o), 1 min). Adding a tenant later: [add a tenant](../guides/add-a-tenant.md). Every step with its checkpoint and measured duration: [test procedure](../maintainers/test-procedure.md).
