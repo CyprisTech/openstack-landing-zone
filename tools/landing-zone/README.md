@@ -157,4 +157,4 @@ With `--record`, each step is recorded with [asciinema](https://asciinema.org) i
 tools/landing-zone/sanitize-cast.py input.cast output.cast --replace internal.name=example.org --forbid internal
 ```
 
-It replaces the addresses outside the cluster networks with documentation addresses and refuses to write the file if an address or a forbidden word remains. Names it cannot know about are yours to list; watch the result before publishing it.
+It replaces the addresses outside the cluster networks with documentation addresses and refuses to write the file if an address or a forbidden word remains. With `--out-dir clean/ casts/*.cast`, every recording of a run goes through the same replacements: an address keeps the same documentation address from one step to the next. Names it cannot know about are yours to list; watch the result before publishing it.
