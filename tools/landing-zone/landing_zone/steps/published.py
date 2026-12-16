@@ -5,6 +5,7 @@ import json
 from ..checks import https_probe, isolation_test, kubeconfig, record, wait_https
 from ..context import StepFailed, input_changes
 from ..kube import Kubectl, demo_manifest, update_cluster
+from ..tools import CommandError
 from . import STEPS, step
 from .foundation import publish, test_zone, transit
 
@@ -164,7 +165,11 @@ def withdraw(ctx, report):
     with ctx.scene("web") as inputs:
         edit_inputs(ctx, inputs, lambda v: v.update(exposure="none"))
         ctx.apply("web", empty_plan=False)
-        address = ctx.value("web", "service_address")
+        # A null output is no output for tofu: "tofu output service_address" fails, which means none.
+        try:
+            address = ctx.value("web", "service_address")
+        except (StepFailed, CommandError):
+            address = None
         record(ctx, [f"service address, withdrawn: {address or 'none'}"])
         if address and not ctx.runner.dry_run:
             failures.append(f"the withdrawn tenant still has a service address: {address}")

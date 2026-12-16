@@ -83,6 +83,21 @@ class WithdrawTest(unittest.TestCase):
         self.assertEqual(json.loads(path.read_text()), {"exposure": "entry-point"})
 
 
+    def test_a_null_service_address_is_no_service_address(self):
+        base = answer(ssh=1)
+
+        def run(cmd):
+            if cmd[0] == "tofu" and "output" in cmd and cmd[4] == "service_address":
+                return Result(0, "")  # the fake runner raises on a failure; the step catches CommandError
+            return base(cmd)
+
+        ctx = context(run, stacks=STACKS, states=STATES)
+        with_inputs(ctx, "web", {"exposure": "entry-point"})
+        # The address check passes; the fake curl answers through the entry point, which is the failure left.
+        with self.assertRaisesRegex(StepFailed, "still answers through the entry point"):
+            load()["withdraw"](ctx, StepReport("withdraw"))
+
+
 class HostileTest(unittest.TestCase):
     def inputs(self):
         return {"plane_attachment": {"observability": {"routes": []}}}
