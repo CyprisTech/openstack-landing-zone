@@ -313,7 +313,7 @@ class Load(Requests):
                "--resolve", f"{domain}:443:{self.address}", f"https://{domain}/"]  # fmt: skip
         while not self._stop.is_set():
             if subprocess.run(cmd, check=False).returncode == 0:
-                self.ok += 1
+                self.answered()
             else:
                 self.failed += 1
             time.sleep(0.2)

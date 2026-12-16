@@ -11,7 +11,7 @@ entry-point = "stacks/shared/entry-point"
 
 [sequences]
 foundation = ["prep", "planes", "receiver", "edge", "tenant-web", "tenant-private", "transit", "publish"]
-checks     = ["accept", "direct", "hostile"]
+checks     = ["accept", "direct", "withdraw", "hostile"]
 end        = ["plans", "teardown", "leftovers"]
 # lz try: the deployment steps only, with the test fixtures, no check.
 try        = ["foundation"]

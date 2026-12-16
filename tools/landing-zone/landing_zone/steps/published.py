@@ -3,7 +3,7 @@
 import json
 
 from ..checks import https_probe, isolation_test, kubeconfig, record, wait_https
-from ..context import StepFailed
+from ..context import StepFailed, input_changes
 from ..kube import Kubectl, demo_manifest, update_cluster
 from . import STEPS, step
 from .foundation import publish, test_zone, transit
@@ -33,8 +33,11 @@ def edit_inputs(ctx, path, change):
     if ctx.runner.dry_run:
         return
     values = json.loads(path.read_text())
+    before = json.loads(json.dumps(values))
     change(values)
     path.write_text(json.dumps(values, indent=2) + "\n")
+    for line in input_changes(before, values):
+        ctx.runner.echo(f"inputs {path.name}: {line}")
 
 
 def reachable(ctx, bastion, instance, target, port=443):
@@ -146,6 +149,43 @@ def direct(ctx, report):
                 failures.append(f"the entry point still reaches {instance}")
             else:
                 record(ctx, [f"entry point -> {instance}:443 closed"])
+    back_to_entry_point(ctx, report, "web", ["site-a", "site-b"], failures)
+
+
+@step(
+    "withdraw",
+    guide=["docs/maintainers/test-procedure.md#withdrawn-exposure", "stacks/tenants/vm/README.md#change-the-exposure"],
+)
+def withdraw(ctx, report):
+    """The vm tenant withdrawn (exposure = "none"): it keeps running, but it has no service
+    address any more, its domain no longer answers through the entry point, and the entry point no
+    longer reaches its instances. Then back to the entry point."""
+    failures = []
+    with ctx.scene("web") as inputs:
+        edit_inputs(ctx, inputs, lambda v: v.update(exposure="none"))
+        ctx.apply("web", empty_plan=False)
+        address = ctx.value("web", "service_address")
+        record(ctx, [f"service address, withdrawn: {address or 'none'}"])
+        if address and not ctx.runner.dry_run:
+            failures.append(f"the withdrawn tenant still has a service address: {address}")
+        domain = domains(ctx, "site-a")[0]
+        entry = entry_address(ctx)
+        ctx.runner.echo(f"# {domain} through the entry point: no answer expected")
+        answered = ctx.runner.run(
+            ["curl", "-sk", "-o", "/dev/null", "--max-time", "8", "--resolve", f"{domain}:443:{entry}", f"https://{domain}/"],
+            check=False,
+        )
+        if answered.returncode == 0 and not ctx.runner.dry_run:
+            failures.append(f"{domain} still answers through the entry point")
+        else:
+            record(ctx, [f"{domain} through the entry point: no answer"])
+        ctx.runner.echo("# No router on the publication plane: the entry point no longer reaches the instances")
+        bastion, edge = entry_point_instance(ctx)
+        instance = ctx.instances("web")[0]
+        if reachable(ctx, bastion, edge, instance):
+            failures.append(f"the entry point still reaches {instance}")
+        else:
+            record(ctx, [f"entry point -> {instance}:443 closed"])
     back_to_entry_point(ctx, report, "web", ["site-a", "site-b"], failures)
 
 

@@ -134,6 +134,38 @@ class RequestsTest(unittest.TestCase):
         self.assertEqual(load.summary(), "359 requests in 0 min, 10 failed (2.8 %)")
         self.assertEqual(Requests().summary(), "0 requests, 0 failed")
 
+    def test_the_longest_wait_between_two_answers_is_measured(self):
+        from landing_zone import load as module
+
+        clock = iter([100.0, 101.0, 105.0, 106.0, 107.0])
+        real = module.time.monotonic
+        module.time.monotonic = lambda: next(clock)
+        try:
+            load = module.Requests()
+            load.started()  # 100
+            load.answered()  # 101: 1 s
+            load.failed += 1
+            load.answered()  # 105: 4 s, the failure included
+            load.answered()  # 106
+            load.stopped()  # 107
+        finally:
+            module.time.monotonic = real
+        self.assertEqual(load.longest_wait, 4.0)
+        self.assertIn("longest wait for an answer 4.0 s", load.summary())
+
+
+class InputChangesTest(unittest.TestCase):
+    def test_one_line_per_changed_value_nested_maps_descended_secrets_hidden(self):
+        from landing_zone.context import input_changes
+
+        before = {"cluster": {"kubernetes_version": "v1.35.10", "workers": 2}, "consumers": [], "api_key": "a"}
+        after = {"cluster": {"kubernetes_version": "v1.36.5", "workers": 2}, "consumers": ["10.0.0.0/24"], "api_key": "b"}
+        self.assertEqual(input_changes(before, after), [
+            'cluster.kubernetes_version: "v1.35.10" -> "v1.36.5"',
+            'consumers: [] -> ["10.0.0.0/24"]',
+            "api_key: (changed)",
+        ])  # fmt: skip
+
 
 class IntoStateTest(unittest.TestCase):
     """The web tenant of the previous release, in the default state of the vm directory."""

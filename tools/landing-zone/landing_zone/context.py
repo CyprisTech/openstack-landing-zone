@@ -12,6 +12,23 @@ from . import style
 from .retry import Fatal, retry
 from .tools import OpenStack, Stack, Tofu
 
+SECRET = re.compile(r"secret|password|token|private|key$", re.IGNORECASE)
+
+
+def input_changes(before, after, prefix=""):
+    """What a change of inputs changes, one line per value: "name: old -> new", nested maps
+    descended, secrets not shown. Shown in the output so that a recording says what changed."""
+    lines = []
+    for name, new in after.items():
+        old = before.get(name) if isinstance(before, dict) else None
+        if isinstance(new, dict) and isinstance(old, dict):
+            lines += input_changes(old, new, f"{prefix}{name}.")
+        elif new != old:
+            shown = "(changed)" if SECRET.search(name) else f"{json.dumps(old)} -> {json.dumps(new)}"
+            lines.append(f"{prefix}{name}: {shown}")
+    return lines
+
+
 INPUTS = "mode.auto.tfvars.json"  # loaded by tofu by itself, also by a plain apply
 
 
@@ -257,8 +274,20 @@ class Context:
         stack = self.stack(key)
         path = self.root / stack / stack.inputs
         inputs = json.loads(path.read_text()) if path.exists() and not self.runner.dry_run else {}
+        changes = []
+        if not self.runner.dry_run:
+            # Compared with the values tofu evaluates (defaults included), not with the file alone.
+            current = {}
+            for name in values:
+                try:
+                    current[name] = self.variable(key, name)
+                except Exception:  # an input the stack cannot evaluate yet: the file tells
+                    current[name] = inputs.get(name)
+            changes = input_changes(current, values)
         inputs.update(values)
         self.runner.echo(f"inputs of {key} changed: {', '.join(values)}")
+        for line in changes:
+            self.runner.echo(f"  {line}")
         if not self.runner.dry_run:
             path.write_text(json.dumps(inputs, indent=2) + "\n")
         return inputs

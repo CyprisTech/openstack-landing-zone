@@ -444,6 +444,24 @@ Each tenant type that can leave the entry point is switched to `exposure = "publ
 | entry point to the former address | closed | the publication router is still there: plan of the tenant |
 | back to the entry point | HTTPS through the entry point again, answered by the load balancer that existed before the change | domains not republished, or, interface mode, transit routes (section 5); the load balancer answers no SYN while the tenant's routes are host routes of its subnet: it keeps the next hop it found when its VIP was plugged ([ADR-0013](../adr/0013-plane-routes-on-a-transit-router.md)) |
 
+### Withdrawn exposure
+
+The `vm` tenant is switched to `exposure = "none"` ([change the exposure](../../stacks/tenants/vm/README.md#change-the-exposure)), checked, then put back.
+
+1. Apply with `exposure = "none"`: the tenant keeps running.
+2. `service_address` is null; `site-a` no longer answers through the entry point; from an entry point instance, the tenant's instance on 443 is closed.
+3. Back to `"entry-point"`: apply, then section 5 (planes, domain publication), HTTPS through the entry point once it answers steadily.
+
+| Checkpoint | Expected | If it fails |
+|---|---|---|
+| service address | none | the plan still has the load balancer's address on publication: plan of the tenant |
+| the domain through the entry point | no answer | the publication router is still there |
+| back to the entry point | HTTPS through the entry point again | as for the direct exposure |
+
+### Load ramp (optional)
+
+Step `load-ramp`, in no sequence, run by hand on a deployment with the shared cluster: rounds of HTTPS requests from a consumer instance to the shared service, more of them in parallel at each round (`load_ramp.parallel` in `campaign.local.toml`), until a round has a failure. It measures the test cloud (load balancers, flavors, network) more than the landing zone: use it to set `upgrade.interval`, the pace of the requests during the upgrade, well below the limit. Its results stay with the maintainers.
+
 ### Hostile route (interface mode)
 
 A tenant adds a route to another tenant through the transit router, and must still reach nothing. The isolation test only opens connections and does not run this step; the campaign does (step `hostile` of [`tools/landing-zone`](../../tools/landing-zone/README.md), interface mode). By hand:

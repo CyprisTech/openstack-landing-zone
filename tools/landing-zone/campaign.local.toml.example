@@ -49,6 +49,13 @@ shared_next = "my-k8s-shared-cluster-2"
 [upgrade]
 version = "v1.36.5"
 image   = "ubuntu-2404-kube-v1.36.5"
+# Pace of the requests from a consumer during the upgrade, in seconds (0.5 by default): the longest
+# wait between two answers is reported. Set it well below the limit step load-ramp measures.
+# interval = 0.5
+
+# Optional step load-ramp: requests in parallel per round, until a round has a failure.
+# [load_ramp]
+# parallel = [1, 2, 4, 8, 16, 32, 64]
 
 # The planes of each mode, as the planes map of stacks/shared/planes.
 [planes.gateway]

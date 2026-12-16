@@ -74,6 +74,15 @@ class DirectTest(unittest.TestCase):
             load()["direct"](ctx, StepReport("direct"))
 
 
+class WithdrawTest(unittest.TestCase):
+    def test_a_service_address_left_after_the_withdrawal_fails_and_the_inputs_are_restored(self):
+        ctx = context(answer(ssh=1), stacks=STACKS, states=STATES)
+        path = with_inputs(ctx, "web", {"exposure": "entry-point"})
+        with self.assertRaisesRegex(StepFailed, "still has a service address"):
+            load()["withdraw"](ctx, StepReport("withdraw"))
+        self.assertEqual(json.loads(path.read_text()), {"exposure": "entry-point"})
+
+
 class HostileTest(unittest.TestCase):
     def inputs(self):
         return {"plane_attachment": {"observability": {"routes": []}}}

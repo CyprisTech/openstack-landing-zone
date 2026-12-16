@@ -239,7 +239,7 @@ class Clients(Requests):
         while not self._stop.is_set():
             side = self.ask()
             if side:
-                self.ok += 1
+                self.answered()
                 self.sides[side] += 1
                 self._last.append((side, time.monotonic()))
             else:

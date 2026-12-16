@@ -206,6 +206,7 @@ def consumer(ctx, report):
             values = json.loads(inputs.read_text())
             values["consumers"] = list(values.get("consumers", [])) + [cidr]
             inputs.write_text(json.dumps(values, indent=2) + "\n")
+        ctx.runner.echo(f"inputs of {STACK}: consumers + {cidr}")
         ctx.apply(STACK)
         update_cluster(ctx, STACK, kubeconfig(ctx, STACK))
         # The source reaches the chart, the Service, then the Octavia listeners: a minute or two.
@@ -339,12 +340,15 @@ def wait_for_revocation(ctx, cloud, attempts=90, delay=20):
 
 
 class ConsumerLoad(Requests):
-    """Requests from a tenant instance to the shared service, every 2 s, until stopped."""
+    """Requests from a tenant instance to the shared service, one after the other, every
+    `interval` seconds (setting upgrade.interval, 0.5 by default), until stopped. The longest wait
+    between two answers bounds any interruption the requests could miss."""
 
     label = "shared service"
 
-    def __init__(self, ctx, bastion, instance, address):
+    def __init__(self, ctx, bastion, instance, address, interval=None):
         self.args = (ctx, bastion, instance, address)
+        self.interval = float(interval if interval is not None else ctx.config.get("upgrade", {}).get("interval", 0.5))
         self.ok = self.failed = 0
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True)
@@ -364,10 +368,10 @@ class ConsumerLoad(Requests):
         while not self._stop.is_set():
             result = https_from_consumer(*self.args, extra="f -o /dev/null")
             if result.returncode == 0:
-                self.ok += 1
+                self.answered()
             else:
                 self.failed += 1
-            time.sleep(2)
+            time.sleep(self.interval)
 
 
 @step(
@@ -394,6 +398,7 @@ def upgrade(ctx, report):
 
     # Requests from a consumer during the upgrade: measured, kept for the results.
     load = ConsumerLoad(ctx, bastion, instance, address)
+    ctx.runner.echo(f"# Requests from a consumer to the shared service, one every {load.interval:g} s, during the upgrade")
     load.start()
     done = False
     try:
@@ -438,6 +443,40 @@ def upgrade(ctx, report):
 
     ctx.runner.echo("# The volume followed its pod to a new node, intact")
     volume_moved_intact(ctx, report, "after the upgrade")
+
+
+@step("load-ramp", guide="docs/maintainers/test-procedure.md#load-ramp-optional")
+def load_ramp(ctx, report):
+    """Optional, in no sequence: how many requests the path from a consumer to the shared service
+    takes on this cloud. Rounds of HTTPS requests from one consumer instance, more of them in
+    parallel at each round (setting load_ramp.parallel), until a round has a failure. It measures
+    the test cloud (load balancer, flavors, network) more than the landing zone: a maintainers'
+    measure, used to set upgrade.interval well below the limit."""
+    address = service_address(ctx)
+    bastion, instance = consumer_instance(ctx)
+    name = service_name(ctx)
+    rounds = ctx.config.get("load_ramp", {}).get("parallel", [1, 2, 4, 8, 16, 32, 64])
+    results = []
+    for parallel in rounds:
+        count = parallel * 20
+        curl = (f"curl -s -o /dev/null -w '%{{http_code}}\\n' --cacert /etc/lego/ca.pem --max-time 10 "
+                f"--resolve {name}:443:{address} https://{name}/")  # fmt: skip
+        command = (f"s=$(date +%s%N); seq {count} | xargs -P {parallel} -I{{}} {curl} > /tmp/ramp; "
+                   f"e=$(date +%s%N); echo $(grep -c '^200$' /tmp/ramp) $(( (e - s) / 1000000 ))")  # fmt: skip
+        result = ctx.on_instance(bastion, instance, command, check=False)
+        if ctx.runner.dry_run:
+            continue
+        try:
+            ok, ms = (int(x) for x in result.stdout.split()[-2:])
+        except ValueError:
+            ok, ms = 0, 0
+        rate = count / (ms / 1000) if ms else 0
+        line = f"{parallel} in parallel: {ok}/{count} answered, {rate:.0f} requests/s"
+        record(ctx, [line])
+        results.append(line)
+        if ok < count:
+            break
+    report.measures["load ramp"] = "; ".join(results) or "dry run"
 
 
 @step(

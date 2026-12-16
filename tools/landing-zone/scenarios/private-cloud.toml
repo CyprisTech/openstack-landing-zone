@@ -22,7 +22,7 @@ foundation = ["prep", "planes", "receiver", "acme", "service-internal-service", 
 shared     = ["service-shared", "transit", "cluster-shared", "tour-shared", "accept-shared", "consumer", "volume", "rotate",
               "upgrade", "shared-down"]
 published  = ["tenant-published", "cluster-published", "internal-open", "transit", "tour", "publish", "accept", "direct",
-              "direct-k8s", "hostile"]
+              "withdraw", "direct-k8s", "hostile"]
 end        = ["plans", "legacy-detach", "teardown", "legacy-down", "leftovers"]
 # lz try: the deployment steps only, with the test fixtures, no check.
 try        = ["foundation", "tenant-published", "cluster-published", "internal-open", "transit", "publish"]
