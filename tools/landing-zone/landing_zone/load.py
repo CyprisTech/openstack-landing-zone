@@ -11,6 +11,7 @@ class Requests:
     ok = failed = 0
     _started = _stopped = _last_answer = None
     longest_wait = None  # seconds without an answer: measured by loads that call answered()
+    failures = ()  # (UTC time, seconds) of each failed request: kept by loads that call missed()
 
     def started(self):
         self._started = time.monotonic()
@@ -24,6 +25,18 @@ class Requests:
             self.longest_wait = max(self.longest_wait or 0.0, now - since)
         self._last_answer = now
         self.ok += 1
+
+    def missed(self, seconds):
+        """One request failed after `seconds`: counted, with its time, to match it with what the
+        step was doing then (a node replaced, a load balancer member changed)."""
+        self.failed += 1
+        self.failures = (*self.failures, (time.strftime("%H:%M:%S", time.gmtime()), seconds))
+
+    def failure_times(self, limit=20):
+        """The failed requests as one line: when each ended and how long it took."""
+        shown = ", ".join(f"{at} ({seconds:.1f} s)" for at, seconds in self.failures[:limit])
+        more = f", and {len(self.failures) - limit} more" if len(self.failures) > limit else ""
+        return f"failed requests (UTC end, duration): {shown}{more}" if self.failures else ""
 
     def stopped(self):
         self._stopped = time.monotonic()

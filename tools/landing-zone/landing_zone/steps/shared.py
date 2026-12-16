@@ -366,11 +366,12 @@ class ConsumerLoad(Requests):
 
     def _run(self):
         while not self._stop.is_set():
+            began = time.monotonic()
             result = https_from_consumer(*self.args, extra="f -o /dev/null")
             if result.returncode == 0:
                 self.answered()
             else:
-                self.failed += 1
+                self.missed(time.monotonic() - began)
             time.sleep(self.interval)
 
 
@@ -424,6 +425,8 @@ def upgrade(ctx, report):
     finally:
         load.stop()
     record(ctx, [f"requests during the upgrade: {load.summary()}"])
+    if load.failure_times():
+        record(ctx, [load.failure_times()])
     report.measures["upgrade load"] = load.summary()
     if not done and not ctx.runner.dry_run:
         raise StepFailed(f"the nodes did not all reach {version} in an hour")

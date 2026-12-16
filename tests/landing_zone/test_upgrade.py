@@ -154,6 +154,21 @@ class RequestsTest(unittest.TestCase):
         self.assertIn("longest wait for an answer 4.0 s", load.summary())
 
 
+class FailureTimesTest(unittest.TestCase):
+    def test_each_failure_is_kept_with_its_time_and_duration(self):
+        from landing_zone.load import Requests
+
+        load = Requests()
+        load.missed(10.02)
+        load.missed(0.4)
+        self.assertEqual(load.failed, 2)
+        line = load.failure_times()
+        self.assertTrue(line.startswith("failed requests (UTC end, duration): "))
+        self.assertIn("(10.0 s)", line)
+        self.assertIn("(0.4 s)", line)
+        self.assertEqual(Requests().failure_times(), "")
+
+
 class InputChangesTest(unittest.TestCase):
     def test_one_line_per_changed_value_nested_maps_descended_secrets_hidden(self):
         from landing_zone.context import input_changes
