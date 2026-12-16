@@ -272,7 +272,17 @@ def check(ctx, config, only=None):
     rows = isolation.rows(found, receiver=receiver_endpoint(ctx))
     rows += own_rows(config, found)
     if only:
+        every = rows
         rows = [r for r in rows if only in r["source"]["label"].split() or only in r["target"]["label"].split()]
+        # The other members probed from (their rows to the project are all closed) need their positive
+        # control too, or their closed results would prove nothing: one row each where they reach what
+        # they should, taken from the rows of the whole deployment.
+        sources = {r["source"]["label"] for r in rows}
+        reach = {r["source"]["label"] for r in rows if r["expected"] == "open"}
+        for label in sorted(sources - reach):
+            control = next((r for r in every if r["source"]["label"] == label and r["expected"] == "open"), None)
+            if control:
+                rows.append(control)
         # A member that is a source reaches something it should (isolation.rows drops the others): without
         # such a row the project would be tested as a target only, and a probe that cannot connect at all
         # would pass.

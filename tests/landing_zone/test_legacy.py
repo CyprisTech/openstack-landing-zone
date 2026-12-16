@@ -127,8 +127,14 @@ class OptionalSceneTest(unittest.TestCase):
         load()["legacy-check"](ctx, StepReport("legacy-check"))
         rows = json.loads((ctx.work / "isolation-rows.json").read_text())
         self.assertTrue(rows)
-        for r in rows:
-            self.assertTrue("legacy" in r["source"]["label"].split() or "legacy" in r["target"]["label"].split(), r)
+        naming = [r for r in rows if "legacy" in r["source"]["label"].split() or "legacy" in r["target"]["label"].split()]
+        # The other rows are the positive controls of the members probed from: one each, reaching something.
+        controls = [r for r in rows if r not in naming]
+        self.assertTrue(all(r["expected"] == "open" for r in controls), controls)
+        self.assertEqual(len({r["source"]["label"] for r in controls}), len(controls))
+        sources = {r["source"]["label"] for r in naming}
+        for label in sources:
+            self.assertTrue(any(r["source"]["label"] == label and r["expected"] == "open" for r in rows), label)
         # The project is a source through its bastion, and reaches the receiver.
         opened = [r for r in rows if r["expected"] == "open" and r["source"]["label"].split()[0] == "legacy"]
         self.assertTrue(opened)
