@@ -50,3 +50,8 @@ output "scripts" {
   sensitive   = true
   value       = module.cluster.scripts
 }
+
+output "hosted_control_planes" {
+  description = "Endpoint of each hosted control plane (ADR-0022), keyed by cluster: the address of its entry on the internal services plane, serving the API (6443) and konnectivity (8132) to that tenant alone. Empty without hosted_control_planes."
+  value       = { for k in keys(local.hosted_clusters) : k => module.cluster.entries["hosted-${k}"] }
+}

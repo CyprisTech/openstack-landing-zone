@@ -171,6 +171,7 @@ As for both clusters: [delete a cluster](../../../docs/guides/kubernetes-lifecyc
 | bootstrap | Floating IP of the bootstrap instance on the administration network, or null once it is removed. |
 | dns\_records | The records of cluster.domains in internal\_zone (ADR-0016, D2), keyed "<name> <type>", each { zone, name, type, ttl, records }: written in Designate with dns = "designate", to publish with your DNS provider otherwise (a for\_each of its record resource). Empty without internal\_zone. |
 | domains | Names of the HTTP services and the address they resolve to; as records, in dns\_records. |
+| hosted\_control\_planes | Endpoint of each hosted control plane (ADR-0022), keyed by cluster: the address of its entry on the internal services plane, serving the API (6443) and konnectivity (8132) to that tenant alone. Empty without hosted\_control\_planes. |
 | manifests | Rendered Cluster API manifests, as written on the bootstrap instance. Sensitive with certificates (the DNS provider's key). |
 | revision | Digest of the manifests and scripts of the cluster: a cluster whose ConfigMap platform/landing-zone holds another one is behind its stack (update-cluster.sh --check, lz status). |
 | scripts | Rendered scripts: create-cluster.sh and delete-cluster.sh, written on the bootstrap instance at its creation; update-cluster.sh, run from the administration sources after each apply (scripts/cluster-files.sh writes them in a directory). |

@@ -42,6 +42,11 @@ tenants by address);
 with --resolver (tests/fixtures/resolver), the private tenant uses that resolver, behind the
 internal services plane.
 
+With --hosted <name>=<kubeconfig> (repeatable; with --shared-kubeconfig), the rows of the hosted
+control planes are added (ADR-0022, D7): a pod of each hosted cluster reaches its own endpoint
+(API 6443, konnectivity 8132), and not the others' nor the shared services; the other tenants, the
+entry point and the receiver do not reach it; no datastore is reachable outside the shared cluster.
+
 With --egress (stacks/shared/egress) and --egress-tenant (a vm tenant with egress = "shared"),
 the rows of the shared egress are added (ADR-0016, D1): through the proxy,
 that tenant reaches a declared name (--egress-allowed) and not another (--egress-refused); it has
@@ -143,6 +148,8 @@ def parse_args():
     ap.add_argument("--shared-kubeconfig", help="kubeconfig of the shared cluster (stacks/shared/kubernetes)")
     ap.add_argument("--shared", help="the shared cluster's stack: its directory or a file of its outputs "
                     "(default: <stacks>/shared/kubernetes)")
+    ap.add_argument("--hosted", action="append", default=[], metavar="NAME=KUBECONFIG",
+                    help="a hosted cluster (ADR-0022) and its kubeconfig; repeatable; needs --shared-kubeconfig")
     ap.add_argument("--zone", help="zone of the landing zone, which every instance must resolve")
     ap.add_argument("--public-name", default="openstack.org", help="a public name every instance must resolve")
     ap.add_argument("--resolver", help="directory of the test resolver (tests/fixtures/resolver), used by the private tenant")
@@ -154,6 +161,10 @@ def parse_args():
     args = ap.parse_args()
     if not args.private and not args.rows:  # a file of rows (lz check) names its own members
         ap.error("--private is required: the private tenant's directory or a file of its outputs")
+    if args.hosted and not args.shared_kubeconfig:
+        ap.error("--hosted needs --shared-kubeconfig: the shared cluster runs the hosted control planes")
+    if any("=" not in h for h in args.hosted):
+        ap.error("--hosted takes NAME=KUBECONFIG")
     if args.egress and not args.egress_tenant:
         ap.error("--egress needs --egress-tenant: the tenant's directory or a file of its outputs")
     return args
@@ -465,6 +476,51 @@ def shared_cluster_rows(d, args):
     return rows + load_balancer_rows("shared", sk, "echo", s_echo)
 
 
+def hosted_rows(d, args):
+    """The hosted control planes (ADR-0022, D7): each hosted cluster reaches its own endpoint, the
+    API and konnectivity, and nothing else of the shared cluster; nobody else reaches it; the
+    datastores answer inside the shared cluster only."""
+    if not args.hosted:
+        return []
+    p = d.p
+    shared = outputs(args.tool, args.shared or os.path.join(args.stacks, "shared", "kubernetes"))
+    endpoints = shared["hosted_control_planes"]
+    sk = next((k for k in d.probe_pods if args.shared_kubeconfig in k), None) or d.start_probe(args.shared_kubeconfig)
+    # The members of the datastores: their pods are named after them (datastore-<name>-<n>).
+    pods_ips = kget(sk, "-n", "kamaji-system", "get", "pods", "-o",
+                    "jsonpath={range .items[*]}{.metadata.name}={.status.podIP} {end}").split()  # fmt: skip
+    datastores = [ip for name, _, ip in (x.partition("=") for x in pods_ips) if name.startswith("datastore-") and ip]
+    s_ingress = shared["services"]["ingress"].split(":")[0]
+    pods = {}
+    for item in args.hosted:
+        name, kubeconfig = item.split("=", 1)
+        pods[name] = d.start_probe(kubeconfig)
+    rows = []
+    for name, pod in pods.items():
+        own = endpoints[name]
+        rows += [
+            (f"hosted {name} pod", f"its control plane {own}", 6443, "open", lambda k=pod, a=own: p.pod(k, a, 6443)),
+            (f"hosted {name} pod", f"its konnectivity {own}", 8132, "open", lambda k=pod, a=own: p.pod(k, a, 8132)),
+            (f"hosted {name} pod", f"shared internal ingress {s_ingress} (not a consumer)", 443, "closed",
+             lambda k=pod: p.pod(k, s_ingress, 443)),
+        ]  # fmt: skip
+        for other, address in endpoints.items():
+            if other != name:
+                rows.append((f"hosted {name} pod", f"control plane of {other} {address}", 6443, "closed",
+                             lambda k=pod, a=address: p.pod(k, a, 6443)))  # fmt: skip
+        for datastore in datastores:
+            rows.append((f"hosted {name} pod", f"datastore {datastore}", 2379, "closed",
+                         lambda k=pod, a=datastore: p.pod(k, a, 2379)))  # fmt: skip
+    for name, address in endpoints.items():
+        for source, probe in d.tenants():
+            for port in (6443, 8132):
+                rows.append((source, f"control plane of {name} {address}", port, "closed", probe(address, port)))
+        rows.append(("receiver", f"control plane of {name} {address}", 6443, "closed", d.from_receiver(address, 6443)))
+    for datastore in datastores:
+        rows.append((f"web {d.web_vm[0]}", f"datastore {datastore}", 2379, "closed", d.from_web(datastore, 2379)))
+    return rows
+
+
 def certificate_rows(d, args):
     """The certificates (ADR-0008): each published domain, reached through the entry point,
     presents a certificate issued by the test authority; a tenant's TSIG key changes its own
@@ -633,7 +689,7 @@ def main():
     d = Deployment(args)
     try:
         rows = (generic_rows(d, args) + monitoring_rows(d) + lateral_rows(d) + ipv6_rows(d) + resolution_rows(d, args)
-                + egress_rows(d, args) + published_cluster_rows(d, args) + shared_cluster_rows(d, args)
+                + egress_rows(d, args) + published_cluster_rows(d, args) + shared_cluster_rows(d, args) + hosted_rows(d, args)
                 + certificate_rows(d, args))  # fmt: skip
         failures = run(rows)
     finally:

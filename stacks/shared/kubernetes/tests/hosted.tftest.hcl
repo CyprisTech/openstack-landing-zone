@@ -91,6 +91,11 @@ run "an_entry_per_hosted_cluster" {
     condition     = strcontains(module.cluster.manifests["services.yaml"], "port: 6443") && strcontains(module.cluster.manifests["services.yaml"], "port: 8132")
     error_message = "The entry serves the API and konnectivity."
   }
+
+  assert {
+    condition     = keys(output.hosted_control_planes) == ["web"] && output.hosted_control_planes.web == module.cluster.entries["hosted-web"]
+    error_message = "Output hosted_control_planes gives the endpoint of each hosted cluster."
+  }
 }
 
 run "the_control_plane_advertises_its_entry" {
