@@ -584,3 +584,18 @@ With `migrated` in the configuration, `legacy-up` also gives the project its ser
 | `migrate-rollback` | the same switch reversed (the record back on the page), then forward again | the same, each way |
 
 Then `legacy-detach` keeps the service as the scene left it (the record on the entry point), the teardown removes `migrated` and leaves the project, `legacy-down` removes the project with its volume, floating IPs and record, and the leftover check finds nothing in either project. The requests of each switch are also in `https.txt`. Record the result in the [test results](../concepts/test-results.md) once the scene has run in both plane modes.
+
+## Hosted control planes (optional scene)
+
+Kubernetes tenants whose control plane runs in the shared cluster ([ADR-0022](../adr/0022-hosted-control-planes.md)). It runs when the campaign configuration has clouds entries named `hosted-a` and `hosted-b` (one is enough for most of it), each the application credential of a project of its own, with the roles `member` and `load-balancer_member`: that credential is also the one the shared cluster holds for the tenant's workers. Each project needs room for its workers (2 for `hosted-a`, 1 for `hosted-b`, plus one each for the upgrade), its routers (egress, internal services plane, transit), a volume and an internal load balancer. The setting `[hosted]` gives the first version, its image (visible in the projects) and the workers' flavor; `[upgrade]` the next version. Without the entries the steps do nothing and say so.
+
+It is in the sequence `shared` (after `accept-shared`, so in `full`), and alone in `lz campaign private-cloud hosted-cp` (prep, planes, receiver, ACME authority, the shared cluster, the scene, `shared-down`, the teardown, the leftover check).
+
+| Step | What it does | Expected |
+|---|---|---|
+| `hosted-up` | each tenant's stack (`control_plane = "hosted"`: its network only), then the shared cluster's stack with `hosted_control_planes` from their outputs `hosted`, then `update-cluster.sh` with each credential in `hosted/<name>/` | each `Cluster` Available, its workers Ready. Measured: the time from the first apply to the last Ready node |
+| `hosted-check` | in each hosted cluster, through a port-forward of its Service in the shared cluster: its secrets read; a volume (PVC and pod); an internal load balancer (sources within its subnet); a public one; a probe pod | no OpenStack credential in the cluster; the volume bound and mounted; the internal load balancer gets an address; the public one refused (`load-balancer-entries`); from the probe pod, its own control plane open on 6443 and 8132, the other's closed, the datastores closed |
+| `hosted-upgrade` | `hosted-a` to the version of `[upgrade]` as the [guide](../guides/kubernetes-lifecycle.md#hosted-clusters) says, while a pod of the cluster requests `/readyz` of its API through the entry every `upgrade.interval` | every worker Ready at the new version. Measured: the requests, those that failed, the longest wait for an answer |
+| `hosted-down` | each `Cluster` deleted from the shared cluster, its namespace, the tenants' stacks destroyed, the shared cluster's stack applied again without them | nothing left in either project (the leftover check) |
+
+The isolation test of the scenario (`check.py --hosted <name>=<kubeconfig>`) covers the same rows from the other members. Record the result in the [test results](../concepts/test-results.md) once the scene has run in both plane modes.

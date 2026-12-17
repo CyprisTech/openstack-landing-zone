@@ -36,6 +36,8 @@ published        = "my-published"
 # legacy         = "my-legacy"   # optional: a project of its own for the scene of the project of type existing
 # migrated       = "my-migrated" # optional, with legacy: the tenant of the move (sequence migrate-vm); a project of its own, or
 #                                # the project of web in a configuration without the web entry (one attachment per project)
+# hosted-a       = "my-hosted-a"  # optional: tenants whose control plane runs in the shared cluster (sequence hosted);
+# hosted-b       = "my-hosted-b"  # their entries' credentials are also given to the shared cluster for their workers
 
 # The application credentials handed to the clusters (clouds.yaml entries).
 [cluster_clouds]
@@ -52,6 +54,13 @@ image   = "ubuntu-2404-kube-v1.36.5"
 # Pace of the requests from a consumer during the upgrade, in seconds (0.5 by default): the longest
 # wait between two answers is reported. Set it well below the limit step load-ramp measures.
 # interval = 0.5
+
+# The hosted clusters (sequence hosted): their first version, its image and the flavor of their workers.
+# Step hosted-upgrade takes the first one to the version of [upgrade].
+# [hosted]
+# kubernetes_version = "v1.35.10"
+# node_image         = "ubuntu-2404-kube-v1.35.10"
+# flavor             = "m1.medium"
 
 # Optional step load-ramp: requests in parallel per round, until a round has a failure.
 # [load_ramp]

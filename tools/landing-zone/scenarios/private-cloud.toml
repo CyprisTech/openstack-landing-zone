@@ -19,7 +19,7 @@ legacy           = "tests/fixtures/legacy"
 [sequences]
 foundation = ["prep", "planes", "receiver", "acme", "service-internal-service", "resolver", "egress", "edge", "tenant-web", "tenant-private",
               "tenant-egress-shared", "deploy-egress-tenants", "transit", "publish"]
-shared     = ["service-shared", "transit", "cluster-shared", "tour-shared", "accept-shared", "consumer", "volume", "rotate",
+shared     = ["service-shared", "transit", "cluster-shared", "tour-shared", "accept-shared", "hosted", "consumer", "volume", "rotate",
               "upgrade", "shared-down"]
 published  = ["tenant-published", "cluster-published", "internal-open", "transit", "tour", "publish", "accept", "direct",
               "withdraw", "direct-k8s", "hostile"]
@@ -35,6 +35,12 @@ rebuild-beside = ["migrate-build", "migrate-data", "migrate-route", "migrate-swi
 # A short run of the move: the services the two projects need, the scene, then the end without plans.
 migrate-vm = ["prep", "planes", "receiver", "acme", "edge", "legacy-up", "rebuild-beside", "legacy-detach", "teardown",
               "legacy-down", "leftovers"]
+# Control planes of tenants hosted in the shared cluster (ADR-0022), with clouds entries hosted-a and
+# hosted-b (without them nothing happens): created, checked, the first upgraded, deleted.
+hosted     = ["hosted-up", "hosted-check", "hosted-upgrade", "hosted-down"]
+# A short run of the hosted control planes: the shared cluster and the scene, then the end without plans.
+hosted-cp  = ["prep", "planes", "receiver", "acme", "service-shared", "transit", "cluster-shared", "hosted", "shared-down", "teardown",
+              "leftovers"]
 # From the previous release (lz campaign --from <tag>): the new release applied over its states, then
 # the scenario without the steps that created them.
 from-previous = ["migrate", "tour-shared", "accept-shared", "consumer", "volume", "rotate", "upgrade", "shared-down", "published", "end"]
@@ -121,6 +127,28 @@ optional = true                     # only with a clouds entry named migrated
 cidr     = "10.27.0.0/24"
 planes   = { publication = "tenant", observability = "tenant", internal = "tenant" }  # as web
 values   = { exposure = "entry-point", egress = "router", instance_count = 1 }
+
+[[tenants]]
+name          = "hosted-a"          # a Kubernetes tenant whose control plane runs in the shared cluster (sequence hosted)
+type          = "kubernetes"
+optional      = true                # only with a clouds entry named hosted-a
+cidr          = "10.26.0.0/24"
+planes        = { internal = "tenant" }   # private: its control plane's entry is on the internal plane
+values        = { egress = "router" }
+control_plane = "hosted"
+hosted_by     = "shared"
+hosted        = { workers = { count = 2 } }  # version, image and flavor: setting hosted of the campaign
+
+[[tenants]]
+name          = "hosted-b"          # a second one: each reaches its own control plane only
+type          = "kubernetes"
+optional      = true                # only with a clouds entry named hosted-b
+cidr          = "10.26.1.0/24"
+planes        = { internal = "tenant" }
+values        = { egress = "router" }
+control_plane = "hosted"
+hosted_by     = "shared"
+hosted        = { workers = { count = 1 } }
 
 [[shared-services]]
 name      = "internal-service"      # a shared service on virtual machines, the one the published cluster consumes

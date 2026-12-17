@@ -134,7 +134,7 @@ The Kubernetes nodes and the bootstrap instances boot from Cinder volumes, as th
 | `landing_zone/commands.py` | `plan`, `status`, `update-clusters` |
 | `landing_zone/kube.py`, `landing_zone/checks.py` | The clusters and their bootstrap instance; the isolation test and the HTTPS checks |
 | `landing_zone/previous.py` | The upgrade from the previous release: its worktree, its deployment, what each plan replaces and destroys |
-| `landing_zone/steps/` | The steps of the landing zone's fixtures and checks, one module per family: `foundation`, `shared` (the shared cluster's checks), `published` (the published cluster's checks and the scenes), `end`, `upgrade` (step `migrate`) |
+| `landing_zone/steps/` | The steps of the landing zone's fixtures and checks, one module per family: `foundation`, `shared` (the shared cluster's checks), `published` (the published cluster's checks and the scenes), `end`, `upgrade` (step `migrate`), `legacy` and `migrate` (the project of type existing and its move), `hosted` (the hosted control planes, sequences `hosted` and `hosted-cp`) |
 | `../../tests/landing_zone/` | Unit tests, no cloud |
 
 A step that changes a stack and restores it (direct exposure, a consumer, the hostile route) is a scene: it keeps the stack's inputs first and restores them even when it fails; run again after a failure, it starts from the inputs it kept. An instance whose cloud-init ends in error stops the campaign, it is not retried.

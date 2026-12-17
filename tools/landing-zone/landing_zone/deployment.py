@@ -148,6 +148,13 @@ def check_hosted(index, member, clusters):
     return problems
 
 
+def hosted_credential(ctx, member):
+    """The clouds.yaml entry of a hosted cluster's credential: cluster_cloud of the tenant, the
+    campaign's cluster_clouds, or the entry of its project (a member credential of it)."""
+    name = member["name"]
+    return member.get("cluster_cloud") or ctx.config.get("cluster_clouds", {}).get(name) or ctx.cloud(name)
+
+
 def hosted_tenants(config, host):
     """The tenants whose control plane the shared cluster host runs."""
     return [t for t in config["tenants"] if t.get("control_plane") == "hosted" and t.get("hosted_by") == host]
@@ -414,15 +421,22 @@ def hosted_clusters(ctx, service, config):
     network, subnet, range and sources (output hosted of the tenant's stack) and the cluster the
     configuration declares (hosted). None when it hosts no cluster."""
     clusters = {}
+    settings = ctx.config.get("hosted", {})  # a campaign: the version, image and flavor of the test cloud
     for tenant in hosted_tenants(config, service["name"]):
         name = tenant["name"]
+        if tenant.get("optional") and not ctx.config.get("clouds", {}).get(name):
+            continue  # a campaign without a project for it
         if not ctx.runner.dry_run and not ctx.tofu.deployed(ctx.stack(name)):
             ctx.runner.echo(f"{service['name']}: hosted cluster {name} not deployed yet, added when this step runs again")
             continue
         network = ctx.value(name, "hosted")
         if not isinstance(network, dict):  # a placeholder in a dry run
             network = {k: f"<{name}.hosted.{k}>" for k in ("network", "subnet", "cidr")} | {"sources": [network]}
-        clusters[name] = dict(tenant["hosted"]) | network
+        cluster = dict(tenant.get("hosted", {})) | {k: settings[k] for k in ("kubernetes_version", "node_image") if k in settings}
+        if "flavor" in settings:
+            cluster["workers"] = dict(cluster.get("workers", {}), flavor=settings["flavor"])
+        cluster |= settings.get("clusters", {}).get(name, {})  # a version changed by the campaign (step hosted-upgrade)
+        clusters[name] = cluster | network
     if not clusters:
         return None
     return {"datastores": service.get("datastores", {"default": {}}), "clusters": clusters}
@@ -470,8 +484,10 @@ def cluster_step(ctx, report, tenant, config=None):
     path = kubeconfig(ctx, name)
     hosted = {}
     for member in hosted_tenants(config, name) if config else []:
+        if not ctx.tofu.deployed(ctx.stack(member["name"])) and not ctx.runner.dry_run:
+            continue  # not deployed (yet): not declared in the shared cluster
         hosted[member["name"]] = ctx.work / f"{member['name']}-hosted-clouds.yaml"
-        cluster_credential(ctx, member["cluster_cloud"], hosted[member["name"]])
+        cluster_credential(ctx, hosted_credential(ctx, member), hosted[member["name"]])
     if path.exists():
         update_cluster(ctx, name, path, hosted=hosted)
         return
