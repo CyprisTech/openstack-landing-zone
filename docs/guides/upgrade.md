@@ -11,7 +11,7 @@ lz plan landing-zone.toml      # what each stack would change; exit code 2 when 
 lz upgrade landing-zone.toml   # each stack planned then applied, in the order of the deployment; the clusters updated
 ```
 
-`lz upgrade` applies the stacks as `lz deploy` does, each one planned first; `migration.json`, in its work directory, lists what each apply replaced and destroyed. Then *Check*, below. By hand: the sections below.
+`lz upgrade` applies the stacks as `lz deploy` does, each one planned first (when the plan attaches a gateway router by subnet, it runs the state migration of terraform-openstack-tenant first, as its release notes ask); `migration.json`, in its work directory, lists what each apply replaced and destroyed. Then *Check*, below. By hand: the sections below.
 
 ## Before
 
@@ -33,6 +33,8 @@ s=stacks/shared/planes   # then each stack in turn
 tofu -chdir=$s init -upgrade
 tofu -chdir=$s plan -out=upgrade.plan
 tofu -chdir=$s show -json upgrade.plan | jq -r '.resource_changes[] | select(.change.actions | index("delete")) | "\(.change.actions | join("/")) \(.address)"'
+# a release whose notes ask for it (terraform-openstack-tenant v0.1.7 and later, from v0.1.6): the state migration of the module, then plan again
+python3 $s/.terraform/modules/<module>/scripts/migrate-gateway-attachment.py upgrade.plan --apply --chdir=$s && tofu -chdir=$s plan -out=upgrade.plan
 tofu -chdir=$s apply upgrade.plan && tofu -chdir=$s plan -detailed-exitcode
 ```
 

@@ -12,11 +12,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `lz campaign --from v0.6.0`: the steps of the previous release (`options.from.previous`) still named those of v0.5.1; the deployment of v0.6.0 stopped at `publish` (#103).
 - The teardown skips the stacks never applied (a campaign stopped early, or one that runs a few steps) instead of failing on them and leaving the applied ones up.
 - `lz check` on a deployment without a private tenant: `check.py --rows` no longer requires `--private`, and `lz check` shows the output of the test, its table and its errors.
 
 ### Changed
 
+- Every stack pins terraform-openstack-tenant `v0.1.8` (was `v0.1.6`): the router that holds the gateway address of a subnet is attached by subnet, a replaced router takes its interfaces with it, server groups are never replaced in place, warnings for ignored instance changes and implicit default gateways. **Migration:** the state of each stack moves before its first apply with the new module; `lz upgrade` (and the campaign step `migrate`) runs the module's `scripts/migrate-gateway-attachment.py` on the plan of each stack, then plans again: nothing changes on the cloud. By hand, see [upgrade](docs/guides/upgrade.md). Tested from v0.6.0 (mode interface): ten stacks, nothing replaced or destroyed, no request lost under load.
 - `lz` output easier to read: its own lines coloured on a terminal (`NO_COLOR`, `FORCE_COLOR`), the summary's columns as wide as their content and its guides one per line, the steps' start and end lines printed only for a notification hook; `lz status` counts the resources of each stack by family (`--resources` lists them); the columns of the isolation test as wide as their labels, its results in green or red; a deployment's run no longer named twice (`lz deploy`, not `lz deploy deploy`).
 - ADR-0015 to ADR-0018 accepted.
 - `lz` prints the paths under the reference's root relative to it, where the commands run, and the home directory as `~`; the summary lists the guides of the steps below its table.

@@ -150,6 +150,29 @@ def changes(plan):
     return found
 
 
+# A script of terraform-openstack-tenant that migrates the state of a configuration before its first
+# apply with v0.1.7: the router holding a subnet's gateway address moves from a port of its own to
+# an interface by subnet (router_interface_v2.gateway); applied as is, Neutron refuses it.
+GATEWAY_MIGRATION = "scripts/migrate-gateway-attachment.py"
+GATEWAY_INTERFACE = ".openstack_networking_router_interface_v2.gateway["
+TENANT_MODULE = re.compile(r"terraform-openstack-tenant\.git(\?|$)")
+
+
+def module_script(root, stack, name):
+    """A script of terraform-openstack-tenant, from the copy the stack downloaded at init (the
+    version the stack pins), or None."""
+    data = Path(root) / stack / (stack.data_dir or ".terraform")
+    try:
+        modules = json.loads((data / "modules" / "modules.json").read_text())["Modules"]
+    except (OSError, ValueError, KeyError):
+        return None
+    for module in modules:
+        script = Path(root) / stack / module.get("Dir", "") / name
+        if TENANT_MODULE.search(module.get("Source", "")) and script.exists():
+            return script
+    return None
+
+
 class Migration:
     """What the upgrade does to each stack: the plan's replacements and destructions, and the
     requests that failed during its apply. The draft of the migration notes."""
@@ -184,12 +207,36 @@ class Migration:
             show = self.ctx.runner.run(tofu._cmd(stack, "show", "-json", str(out)), cwd=self.ctx.root,
                                        env=stack.env(), quiet=True)  # fmt: skip
             found = changes(json.loads(show.stdout))
+            if any(GATEWAY_INTERFACE in address for address in found["created"]):
+                found = self.migrate_gateways(key, stack, cmd, out, kept)
         earlier = self.stacks.get(key, {})
         merged = {k: sorted(set(earlier.get(k, [])) | set(v)) for k, v in found.items()}
         self.stacks[key] = dict(merged, requests_failed=earlier.get("requests_failed", {}))
         self._counts = self.counts()
         self.ctx.runner.echo(f"{key}: {len(found['replaced'])} replaced, {len(found['destroyed'])} destroyed, "
                              f"{len(found['created'])} created, {len(found['updated'])} updated")  # fmt: skip
+
+    def migrate_gateways(self, key, stack, plan_cmd, out, kept):
+        """The plan creates an interface by subnet for a gateway router: the state moved by the
+        module's script before the apply, then planned again (changes nothing on the cloud)."""
+        tofu = self.ctx.tofu
+        script = module_script(self.ctx.root, stack, GATEWAY_MIGRATION)
+        if script is None:
+            raise StepFailed(f"{key}: the plan attaches a gateway router by subnet, and the module has no "
+                             f"{GATEWAY_MIGRATION}: see the migration notes of terraform-openstack-tenant v0.1.7")
+        done = self.ctx.runner.run([sys.executable, str(script), str(out), "--apply", "--tool", tofu.tool,
+                                    f"--chdir={stack}"], cwd=self.ctx.root, env=stack.env(), check=False, quiet=True)  # fmt: skip
+        for line in done.stdout.splitlines():
+            self.ctx.runner.echo(f"{key}: {line}")
+        if done.returncode != 0:
+            raise StepFailed(f"{key}: migration of the gateway attachments failed: {done.stderr.strip()}")
+        text = self.ctx.runner.run(plan_cmd, cwd=self.ctx.root, env=stack.env(), check=False, quiet=True)
+        kept.write_text(text.stdout + text.stderr)
+        if text.returncode != 0:
+            raise StepFailed(f"plan failed on {key} after the migration of its gateway attachments (plans/{key}.txt)")
+        show = self.ctx.runner.run(tofu._cmd(stack, "show", "-json", str(out)), cwd=self.ctx.root,
+                                   env=stack.env(), quiet=True)  # fmt: skip
+        return changes(json.loads(show.stdout))
 
     def applied(self, key):
         """After the apply of a stack: the requests that failed during it."""

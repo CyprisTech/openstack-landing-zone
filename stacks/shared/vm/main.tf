@@ -165,7 +165,7 @@ locals {
 }
 
 module "cloudinit" {
-  source   = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.6"
+  source   = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.8"
   for_each = toset(local.instances)
 
   hostname       = each.key
@@ -196,7 +196,7 @@ module "cloudinit" {
 }
 
 module "service" {
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.6"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.8"
 
   tenant = {
     existing = {
@@ -278,7 +278,7 @@ module "service" {
 # written; the dns_records output gives them in both cases (ADR-0016, D2).
 module "names" {
   count  = var.internal_zone != null && var.dns == "designate" ? 1 : 0
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns?ref=v0.1.6"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns?ref=v0.1.8"
 
   records = { for k, r in local.records : k => merge(r, { zone_id = var.internal_zone.id, zone_name = var.internal_zone.name }) }
 }

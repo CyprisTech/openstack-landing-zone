@@ -204,3 +204,48 @@ class IntoStateTest(unittest.TestCase):
         (ctx.root / "stacks/tenants/vm/web.tfstate").write_text("{}")  # moved by the first attempt
         into_state(ctx, "web")
         self.assertTrue([c for c, _ in ctx.runner.commands if "init" in c])
+
+
+class ModuleScriptTest(unittest.TestCase):
+    """The migration script of terraform-openstack-tenant, found in the copy a stack downloaded."""
+
+    def setUp(self):
+        import tempfile
+
+        self.root = Path(tempfile.mkdtemp())
+
+    def write(self, data_dir, modules):
+        path = self.root / "stacks/shared/egress" / data_dir / "modules"
+        path.mkdir(parents=True)
+        (path / "modules.json").write_text(json.dumps({"Modules": modules}))
+        for module in modules:
+            script = self.root / "stacks/shared/egress" / module["Dir"] / previous.GATEWAY_MIGRATION
+            script.parent.mkdir(parents=True, exist_ok=True)
+            script.write_text("")
+
+    def test_found_in_the_root_of_the_tenant_module(self):
+        from landing_zone.tools import Stack
+
+        self.write(".terraform", [
+            {"Key": "egress.cloudinit", "Source": "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.7",
+             "Dir": ".terraform/modules/egress.cloudinit/modules/cloudinit"},
+            {"Key": "egress", "Source": "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.7",
+             "Dir": ".terraform/modules/egress"},
+        ])  # fmt: skip
+        found = previous.module_script(self.root, Stack("stacks/shared/egress"), previous.GATEWAY_MIGRATION)
+        self.assertEqual(found, self.root / "stacks/shared/egress/.terraform/modules/egress" / previous.GATEWAY_MIGRATION)
+
+    def test_in_the_data_directory_of_a_tenant(self):
+        from landing_zone.tools import Stack
+
+        self.write(".terraform/tenant-web", [
+            {"Key": "web", "Source": "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.7",
+             "Dir": ".terraform/tenant-web/modules/web"},
+        ])  # fmt: skip
+        found = previous.module_script(self.root, Stack("stacks/shared/egress", state="web"), previous.GATEWAY_MIGRATION)
+        self.assertIsNotNone(found)
+
+    def test_none_before_init(self):
+        from landing_zone.tools import Stack
+
+        self.assertIsNone(previous.module_script(self.root, Stack("stacks/shared/egress"), previous.GATEWAY_MIGRATION))
