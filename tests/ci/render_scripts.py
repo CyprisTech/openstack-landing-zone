@@ -44,6 +44,8 @@ LEGO = {
 # itself, where its warning (check.certificates) can be expected.
 TARGETS = {
     "shared-kubernetes": ("stacks/shared/kubernetes", "dns.tftest.hcl", CERTIFICATES, CLUSTER_SCRIPTS),
+    "shared-kubernetes-hosted": ("stacks/shared/kubernetes", "hosted.tftest.hcl", "",
+                                 {"update-cluster.sh": CLUSTER_SCRIPTS["update-cluster.sh"]}),
     "kubernetes-demo": ("modules/kubernetes-cluster", "quorum.tftest.hcl", DEMO, CLUSTER_SCRIPTS, ["check.certificates"]),
     "tenant-kubernetes": ("stacks/tenants/kubernetes", "exposure.tftest.hcl",
                           'exposure = "entry-point"\n    edge_sources = ["198.51.100.5/32"]', CLUSTER_SCRIPTS),

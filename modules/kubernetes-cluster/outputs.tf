@@ -39,3 +39,8 @@ data "openstack_networking_router_v2" "plane" {
   for_each  = toset([for p in var.planes : p if module.planes.nat[p]])
   router_id = module.tenant.networks[local.network].routers[each.key].id
 }
+
+output "versions" {
+  description = "The pinned versions of this module, for the modules that render manifests for it (modules/hosted-control-plane)."
+  value       = local.versions
+}

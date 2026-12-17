@@ -282,8 +282,8 @@ variable "services" {
   default = {}
 
   validation {
-    condition     = length(setintersection(keys(var.services), ["echo", "internal"])) == 0
-    error_message = "The names echo and internal are taken by the entries of the stack."
+    condition     = length(setintersection(keys(var.services), ["echo", "internal"])) == 0 && alltrue([for k in keys(var.services) : !startswith(k, "hosted-")])
+    error_message = "The names echo and internal, and the prefix hosted-, are taken by the entries of the stack."
   }
   validation {
     condition     = alltrue([for s in var.services : alltrue([for c in coalesce(s.sources, []) : can(cidrhost(c, 0)) && !endswith(c, "/0")])])
@@ -341,5 +341,56 @@ variable "internal_zone" {
       for d in var.cluster.domains : endswith(d, ".${trimsuffix(try(var.internal_zone.name, "."), ".")}")
     ])
     error_message = "Every name of cluster.domains must be in internal_zone."
+  }
+}
+
+variable "hosted_control_planes" {
+  description = <<-EOT
+    Control planes of Kubernetes tenants hosted in this cluster (ADR-0022): Kamaji runs them as
+    pods here, their workers run in the tenants' projects. null: none, nothing changes.
+    - datastores: the etcd datastores of Kamaji, keyed by name (replicas, size of each member's
+      volume); each hosted cluster names one. A shared datastore isolates its tenants by an etcd
+      user each; a dedicated one isolates their load, failures and restores.
+    - clusters: the hosted clusters, keyed by name (their namespace here is hosted-<name>):
+      - sources: the tenant's address as this cluster sees it (its router on the internal services
+        plane with NAT, its range without): the only source of the cluster's entry, required.
+      - host: host number of the entry, on a plane without NAT (as for services).
+      - network, subnet: names of the tenant's network and subnet, where its workers run.
+      - zones: compute zones of the workers; default: the zones of this cluster.
+      - kubernetes_version, node_image: of the control plane and the workers; the image must be
+        visible in the tenant's project.
+      - replicas: control plane replicas; datastore: a key of datastores.
+      - workers: count (spread over the zones), flavor, root_volume_size (0: the flavor's disk).
+    Each cluster's credential is given at each run in hosted/<name>/ (clouds.yaml, entry
+    "openstack", and cacert.pem): a member of the tenant's project, never in a state.
+  EOT
+  type = object({
+    datastores = optional(map(object({
+      replicas = optional(number, 3)
+      size     = optional(string, "8Gi")
+    })), { default = {} })
+    clusters = map(object({
+      sources            = list(string)
+      host               = optional(number)
+      network            = string
+      subnet             = string
+      zones              = optional(list(string))
+      kubernetes_version = string
+      node_image         = string
+      replicas           = optional(number, 2)
+      datastore          = optional(string, "default")
+      workers = object({
+        count            = number
+        flavor           = string
+        root_volume_size = optional(number, 0)
+      })
+    }))
+  })
+  default = null
+
+  validation {
+    condition = var.hosted_control_planes == null || alltrue([for c in try(var.hosted_control_planes.clusters, {}) :
+    length(c.sources) > 0 && alltrue([for r in c.sources : can(cidrhost(r, 0)) && !endswith(r, "/0")])])
+    error_message = "Each hosted cluster needs sources, CIDRs without a default route: its entry admits that tenant alone."
   }
 }

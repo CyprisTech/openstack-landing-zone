@@ -45,8 +45,22 @@ module "cluster" {
       ports     = s.ports
       sources   = s.sources != null ? s.sources : local.sources
       host      = s.host
+      } }, { for k, c in local.hosted_clusters : "hosted-${k}" => {
+      # The endpoint of a hosted control plane (ADR-0022, D3): API and konnectivity, admitted to
+      # that tenant alone, in front of the control plane's pods.
+      plane     = "internal"
+      namespace = "hosted-${k}"
+      selector  = { "kamaji.clastix.io/name" = k }
+      ports     = [6443, 8132]
+      sources   = c.sources
+      host      = c.host
   } })
   reserved_hosts = var.service_addresses.reserved_hosts
+
+  hosted = var.hosted_control_planes == null ? null : {
+    manifests = module.hosted[0].manifests
+    clusters  = module.hosted[0].clusters
+  }
 
   site             = var.site
   zones            = var.zones
@@ -65,6 +79,35 @@ module "cluster" {
   cluster          = var.cluster
   monitoring       = var.monitoring
   certificates     = var.certificates
+}
+
+# Hosted control planes (ADR-0022): Kamaji, its datastores and the hosted clusters, rendered for the
+# cluster's manifests; each control plane advertises its entry.
+locals {
+  hosted_clusters = var.hosted_control_planes == null ? {} : var.hosted_control_planes.clusters
+}
+
+module "hosted" {
+  count  = var.hosted_control_planes == null ? 0 : 1
+  source = "../../../modules/hosted-control-plane"
+
+  versions = {
+    for k in ["kamaji", "kamaji_archive_sha256", "kamaji_provider", "kamaji_etcd", "occm_image", "cilium"] : k => module.cluster.versions[k]
+  }
+  addons_label = "platform.example.org/addons"
+  datastores   = var.hosted_control_planes.datastores
+  clusters = { for k, c in local.hosted_clusters : k => {
+    address            = module.cluster.entries["hosted-${k}"]
+    network            = c.network
+    subnet             = c.subnet
+    zones              = coalesce(c.zones, var.zones)
+    kubernetes_version = c.kubernetes_version
+    node_image         = c.node_image
+    replicas           = c.replicas
+    datastore          = c.datastore
+    workers            = c.workers
+    pod_mtu            = var.network_mtu == null ? 0 : var.network_mtu - 50
+  } }
 }
 
 # The names of the HTTP services, in the zone of the internal names, when the cloud has Designate
@@ -91,8 +134,8 @@ module "names" {
 resource "terraform_data" "service_hosts" {
   lifecycle {
     precondition {
-      condition     = length(compact([for h in concat([var.service_addresses.ingress, var.service_addresses.echo], [for s in var.services : s.host]) : h == null ? "" : tostring(h)])) == length(distinct(compact([for h in concat([var.service_addresses.ingress, var.service_addresses.echo], [for s in var.services : s.host]) : h == null ? "" : tostring(h)])))
-      error_message = "The host numbers of the ingress, the echo and the services must be distinct."
+      condition     = length(compact([for h in concat([var.service_addresses.ingress, var.service_addresses.echo], [for s in var.services : s.host], [for c in local.hosted_clusters : c.host]) : h == null ? "" : tostring(h)])) == length(distinct(compact([for h in concat([var.service_addresses.ingress, var.service_addresses.echo], [for s in var.services : s.host], [for c in local.hosted_clusters : c.host]) : h == null ? "" : tostring(h)])))
+      error_message = "The host numbers of the ingress, the echo, the services and the hosted control planes must be distinct."
     }
   }
 }

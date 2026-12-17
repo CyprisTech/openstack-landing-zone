@@ -8,7 +8,8 @@
 #
 # in a directory holding this script, cloud-conf and manifests/ (the stack's scripts and
 # manifests outputs), and, to update the cluster's credential, the clouds.yaml (entry "openstack")
-# and cacert.pem that create-cluster.sh took. create-cluster.sh runs it too: --workload-only before
+# and cacert.pem that create-cluster.sh took. With hosted control planes (ADR-0022), helm too, and the
+# credential of each hosted cluster in hosted/<name>/. create-cluster.sh runs it too: --workload-only before
 # the move, --from-bootstrap at the end (the last apply cuts the bootstrap instance off the API, so
 # the script does not wait for the cluster). The script can be run again.
 #
@@ -134,6 +135,51 @@ wait_webhooks -f manifests/cluster-class.yaml -f manifests/addons.yaml
 kubectl apply -f manifests/cluster-class.yaml -f manifests/addons.yaml
 python3 -c 'import sys, yaml; print(yaml.safe_dump_all([d for d in yaml.safe_load_all(open("manifests/cluster-class.yaml")) if d and d["kind"] == "Image"]))' \
   | kubectl apply -f -
+%{ if hosted != null ~}
+
+# 3b. Hosted control planes (ADR-0022): the Kamaji control plane provider of Cluster API, Kamaji
+#     (its chart from the source archive of the pinned edge build, the digest checked), the
+#     datastores, then each hosted cluster with its credential: hosted/<name>/clouds.yaml (entry
+#     "openstack") and cacert.pem, given by lz at each run, never in a state.
+kamaji_installed=$(kubectl get providers -n kamaji-system -o jsonpath='{.items[0].version}' 2>/dev/null || true)
+if [[ "$kamaji_installed" != "${versions.kamaji_provider}" ]]; then
+  printf 'providers:\n- name: kamaji\n  url: https://github.com/clastix/cluster-api-control-plane-provider-kamaji/releases/%s/control-plane-components.yaml\n  type: ControlPlaneProvider\n' \
+    "${versions.kamaji_provider}" > clusterctl-kamaji.yaml
+  if [[ -z "$kamaji_installed" ]]; then
+    clusterctl init --config clusterctl-kamaji.yaml --control-plane kamaji:${versions.kamaji_provider} --wait-providers
+  else
+    clusterctl upgrade apply --config clusterctl-kamaji.yaml --control-plane kamaji-system/kamaji:${versions.kamaji_provider} --wait-providers
+  fi
+fi
+kamaji_src=$(mktemp -d)
+curl -fsSL -o "$kamaji_src/kamaji.tgz" https://github.com/clastix/kamaji/archive/refs/tags/${versions.kamaji}.tar.gz
+echo "${versions.kamaji_archive_sha256}  $kamaji_src/kamaji.tgz" | sha256sum -c --quiet -
+tar -xzf "$kamaji_src/kamaji.tgz" -C "$kamaji_src" --strip-components=1
+helm repo add clastix https://clastix.github.io/charts --force-update >/dev/null
+helm dependency build "$kamaji_src/charts/kamaji" >/dev/null
+# The datastores are the stack's (below), not the chart's; the telemetry of Kamaji is off.
+helm upgrade --install kamaji "$kamaji_src/charts/kamaji" -n kamaji-system --create-namespace --wait --timeout 10m \
+  --set image.tag=${versions.kamaji} --set telemetry.disabled=true --set kamaji-etcd.deploy=false
+rm -r "$kamaji_src"
+kubectl apply -f manifests/hosted-datastores.yaml
+%{ for name in hosted.clusters ~}
+namespace hosted-${name}
+if [[ -f hosted/${name}/clouds.yaml ]]; then
+  ca_args=() ca_crt=()
+  if [[ -f hosted/${name}/cacert.pem ]]; then
+    ca_args=(--from-file=cacert=hosted/${name}/cacert.pem) ca_crt=(--from-file=ca.crt=hosted/${name}/cacert.pem)
+  fi
+  kubectl -n hosted-${name} create secret generic ${name}-cloud-config --from-file=clouds.yaml=hosted/${name}/clouds.yaml "$${ca_args[@]}" \
+    --dry-run=client -o yaml | kubectl apply -f -
+  kubectl -n hosted-${name} create secret generic ${name}-cloud-conf --from-literal=cloud.conf="$(./cloud-conf hosted/${name})" "$${ca_crt[@]}" \
+    --dry-run=client -o yaml | kubectl apply -f -
+fi
+kubectl -n hosted-${name} get secret ${name}-cloud-config >/dev/null 2>&1 \
+  || { echo "hosted cluster ${name}: no credential (hosted/${name}/clouds.yaml)" >&2; exit 1; }
+wait_webhooks -f manifests/hosted-cluster-${name}.yaml
+kubectl apply -f manifests/hosted-cluster-${name}.yaml
+%{ endfor ~}
+%{ endif ~}
 %{ if certificates != null ~}
 
 # 4. Certificates of the domains (ADR-0008), once cert-manager runs.

@@ -16,6 +16,13 @@ locals {
     gateway_api   = "v1.6.3"
     metrics       = "3.14.0" # metrics-server chart
     csr_approver  = "1.2.15" # kubelet-csr-approver chart
+    # Hosted control planes (ADR-0022): Kamaji publishes edge builds only, and no chart for them:
+    # its chart is taken from the source archive of the tag, checked against this digest.
+    kamaji                = "26.12.3-edge"
+    kamaji_archive_sha256 = "07eac4d2176fd0bba00ca7565ed1516be68325f0d644fbbd80e0f1958f9baa18"
+    kamaji_provider       = "v0.22.0"
+    kamaji_etcd           = "0.19.0"  # kamaji-etcd chart of the datastores
+    occm_image            = "v1.36.0" # the cloud controllers of the hosted clusters
   }
 
   # Workers: one machine deployment per zone (ADR-0012), the count spread as evenly as possible,
@@ -84,6 +91,7 @@ locals {
       })
     } }
     certificates = var.certificates
+    hosted       = var.hosted
   }
 
   manifests = merge({
@@ -106,7 +114,7 @@ locals {
     "services.yaml" = templatefile("${path.module}/manifests/services.yaml.tftpl", local.manifest_vars)
     }, var.certificates == null ? {} : {
     "certificates.yaml" = templatefile("${path.module}/manifests/certificates.yaml.tftpl", local.manifest_vars)
-  })
+  }, var.hosted == null ? {} : var.hosted.manifests)
 
   scripts = {
     "create-cluster.sh" = templatefile("${path.module}/scripts/create-cluster.sh.tftpl", local.manifest_vars)
