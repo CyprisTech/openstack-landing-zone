@@ -1,0 +1,222 @@
+# Hosted cluster ${name} (ADR-0022): its control plane in the shared cluster (Kamaji), its workers
+# in the tenant's project (Cluster API OpenStack, with the tenant's credential ${name}-cloud-config,
+# written by update-cluster.sh), its cloud controller next to its control plane (D4).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hosted-${name}
+---
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: Cluster
+metadata:
+  name: ${name}
+  namespace: hosted-${name}
+  labels:
+    platform.example.org/hosted: ${name}
+spec:
+  clusterNetwork:
+    pods:
+      cidrBlocks: ["${cluster.pod_cidr}"]
+    services:
+      cidrBlocks: ["${cluster.service_cidr}"]
+  controlPlaneRef:
+    apiGroup: controlplane.cluster.x-k8s.io
+    kind: KamajiControlPlane
+    name: ${name}
+  infrastructureRef:
+    apiGroup: infrastructure.cluster.x-k8s.io
+    kind: OpenStackCluster
+    name: ${name}
+---
+apiVersion: controlplane.cluster.x-k8s.io/v1alpha2
+kind: KamajiControlPlane
+metadata:
+  name: ${name}
+  namespace: hosted-${name}
+spec:
+  replicas: ${cluster.replicas}
+  version: ${cluster.kubernetes_version}
+  dataStoreName: ${cluster.datastore}
+  addons:
+    coreDNS: {}
+    kubeProxy: {}
+    konnectivity: {}
+  kubelet:
+    preferredAddressTypes: [InternalIP]
+  network:
+    # Inside the shared cluster only; the tenant reaches the control plane through the entry of
+    # the shared cluster's stack, which admits that tenant alone (D3).
+    serviceType: ClusterIP
+    advertiseAddress: ${cluster.address}
+    certSANs: ["${cluster.address}"]
+  controllerManager:
+    extraArgs:
+    - --cloud-provider=external
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: OpenStackCluster
+metadata:
+  name: ${name}
+  namespace: hosted-${name}
+spec:
+  identityRef:
+    name: ${name}-cloud-config
+    cloudName: openstack
+  network:
+    filter:
+      name: ${cluster.network}
+  subnets:
+  - filter:
+      name: ${cluster.subnet}
+  # The tenant's network and routers exist; the control plane is hosted: no router, no external
+  # network, no API load balancer, and the endpoint given (Cluster API OpenStack creates none).
+  enableExternalNetwork: false
+  apiServer:
+    enableFloatingIP: false
+    managedLoadBalancer:
+      enabled: false
+  controlPlaneEndpoint:
+    host: ${cluster.address}
+    port: 6443
+  managedSecurityGroups:
+    allowAllInClusterTraffic: true
+---
+apiVersion: bootstrap.cluster.x-k8s.io/v1beta2
+kind: KubeadmConfigTemplate
+metadata:
+  name: ${name}-worker-${revision}
+  namespace: hosted-${name}
+spec:
+  template:
+    spec:
+      joinConfiguration:
+        nodeRegistration:
+          name: "{{ v1.local_hostname }}"
+          kubeletExtraArgs:
+          - name: cloud-provider
+            value: external
+          - name: provider-id
+            value: "openstack:///{{ v1.instance_id }}"
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: OpenStackMachineTemplate
+metadata:
+  name: ${name}-worker-${revision}
+  namespace: hosted-${name}
+spec:
+  template:
+    spec:
+      flavor:
+        filter:
+          name: ${cluster.workers.flavor}
+      image:
+        filter:
+          name: ${cluster.node_image}
+%{ if cluster.workers.root_volume_size > 0 ~}
+      rootVolume:
+        sizeGiB: ${cluster.workers.root_volume_size}
+        availabilityZone:
+          from: Machine
+%{ endif ~}
+%{ for zone, count in workers_per_zone ~}
+%{ if count > 0 ~}
+---
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: MachineDeployment
+metadata:
+  name: ${name}-${zone}
+  namespace: hosted-${name}
+spec:
+  clusterName: ${name}
+  replicas: ${count}
+  template:
+    spec:
+      clusterName: ${name}
+      version: ${cluster.kubernetes_version}
+      failureDomain: ${zone}
+      bootstrap:
+        configRef:
+          apiGroup: bootstrap.cluster.x-k8s.io
+          kind: KubeadmConfigTemplate
+          name: ${name}-worker-${revision}
+      infrastructureRef:
+        apiGroup: infrastructure.cluster.x-k8s.io
+        kind: OpenStackMachineTemplate
+        name: ${name}-worker-${revision}
+%{ endif ~}
+%{ endfor ~}
+---
+# The pod network of the hosted cluster, installed from the shared cluster (Cluster API add-ons).
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: ${name}-cilium
+  namespace: hosted-${name}
+spec:
+  clusterSelector:
+    matchLabels:
+      platform.example.org/hosted: ${name}
+  repoURL: https://helm.cilium.io/
+  chartName: cilium
+  releaseName: cilium
+  version: ${versions.cilium}
+  namespace: kube-system
+  valuesTemplate: |
+    routingMode: tunnel
+    tunnelProtocol: vxlan
+%{ if cluster.pod_mtu > 0 ~}
+    MTU: ${cluster.pod_mtu}
+%{ endif ~}
+    ipam:
+      mode: kubernetes
+    operator:
+      replicas: 1
+---
+# The OpenStack cloud controller of the hosted cluster, next to its control plane: the tenant's
+# credential never reaches the tenant cluster (D4, D5). It reads the tenant's API through the
+# kubeconfig Kamaji writes for the shared cluster (admin.svc).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${name}-cloud-controller
+  namespace: hosted-${name}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ${name}-cloud-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ${name}-cloud-controller
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: cloud-controller
+        image: registry.k8s.io/provider-os/openstack-cloud-controller-manager:${versions.occm_image}
+        args:
+        - /bin/openstack-cloud-controller-manager
+        - --cloud-provider=openstack
+        - --cloud-config=/etc/config/cloud.conf
+        - --cluster-name=${name}
+        - --kubeconfig=/etc/kubernetes/admin.svc
+        - --authentication-kubeconfig=/etc/kubernetes/admin.svc
+        - --authorization-kubeconfig=/etc/kubernetes/admin.svc
+        - --use-service-account-credentials=false
+        - --leader-elect=true
+        - --bind-address=127.0.0.1
+        volumeMounts:
+        - name: cloud-conf
+          mountPath: /etc/config
+          readOnly: true
+        - name: kubeconfig
+          mountPath: /etc/kubernetes/admin.svc
+          subPath: admin.svc
+          readOnly: true
+      volumes:
+      - name: cloud-conf
+        secret:
+          secretName: ${name}-cloud-conf
+      - name: kubeconfig
+        secret:
+          secretName: ${name}-admin-kubeconfig

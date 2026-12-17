@@ -1,0 +1,31 @@
+# The etcd datastores of Kamaji (ADR-0022, D6), installed in the shared cluster with its own
+# add-ons; each chart also creates the DataStore that the hosted control planes name.
+%{ for name, d in datastores ~}
+---
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: datastore-${name}
+  namespace: platform
+spec:
+  clusterSelector:
+    matchLabels:
+      ${addons_label}: "true"
+  repoURL: https://clastix.github.io/charts
+  chartName: kamaji-etcd
+  releaseName: datastore-${name}
+  version: ${version}
+  namespace: kamaji-system
+  options:
+    waitForJobs: true
+    install:
+      createNamespace: true
+  valuesTemplate: |
+    fullnameOverride: datastore-${name}
+    replicas: ${d.replicas}
+    persistentVolumeClaim:
+      size: ${d.size}
+    datastore:
+      enabled: true
+      name: ${name}
+%{ endfor ~}
