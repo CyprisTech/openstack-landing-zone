@@ -70,6 +70,7 @@ variables {
         host               = 12
         network            = "t1-web"
         subnet             = "t1-web-main"
+        cidr               = "10.21.0.0/24"
         kubernetes_version = "v1.36.5"
         node_image         = "ubuntu-2404-kube-v1.36.5"
         workers            = { count = 2, flavor = "m1.medium" }
@@ -131,7 +132,7 @@ run "rejects_a_hosted_cluster_without_sources" {
     hosted_control_planes = {
       clusters = {
         web = {
-          sources = [], network = "n", subnet = "s", kubernetes_version = "v1.36.5", node_image = "i",
+          sources = [], network = "n", subnet = "s", cidr = "10.23.0.0/24", kubernetes_version = "v1.36.5", node_image = "i",
           workers = { count = 1, flavor = "f" }
         }
       }

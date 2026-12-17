@@ -7,6 +7,12 @@ variables {
     kamaji_provider       = "v0.22.0"
     kamaji_etcd           = "0.19.0"
     occm_image            = "v1.36.0"
+    cinder_csi            = "2.36.5"
+    cinder_csi_image      = "v1.36.0"
+    csi_attacher          = "v4.10.0"
+    csi_provisioner       = "v5.3.0"
+    csi_resizer           = "v1.14.0"
+    csi_livenessprobe     = "v2.17.0"
     cilium                = "1.20.4"
   }
   addons_label = "platform.example.org/addons"
@@ -19,6 +25,7 @@ variables {
       address            = "192.0.2.76"
       network            = "t1-web"
       subnet             = "t1-web-main"
+      cidr               = "10.21.0.0/24"
       zones              = ["az1", "az2"]
       kubernetes_version = "v1.35.10"
       node_image         = "ubuntu-2404-kube-v1.35.10"
@@ -29,6 +36,7 @@ variables {
       address            = "192.0.2.77"
       network            = "t1-data"
       subnet             = "t1-data-main"
+      cidr               = "10.22.0.0/24"
       zones              = ["az1"]
       kubernetes_version = "v1.36.5"
       node_image         = "ubuntu-2404-kube-v1.36.5"
@@ -81,6 +89,26 @@ run "the_entry_is_the_endpoint" {
   }
 }
 
+run "storage_and_load_balancers_without_the_credential_in_the_cluster" {
+  command = plan
+
+  assert {
+    condition = alltrue([for s in ["name: web-csi-controller", "--provide-node-service=false", "secretName: web-cloud-conf", "csi-provisioner:v5.3.0"] :
+    strcontains(output.manifests["hosted-cluster-web.yaml"], s)])
+    error_message = "The CSI controller runs in the shared cluster, with the tenant's credential."
+  }
+
+  assert {
+    condition     = strcontains(output.manifests["hosted-cluster-web.yaml"], "controllerPlugin:\n          replicas: 0") && !strcontains(output.manifests["hosted-cluster-web.yaml"], "[Global]")
+    error_message = "The node plugin in the hosted cluster has no controller and no credential."
+  }
+
+  assert {
+    condition     = strcontains(output.manifests["hosted-cluster-web.yaml"], "kind: ClusterResourceSet") && strcontains(output.manifests["hosted-cluster-web.yaml"], "cidr('10.21.0.0/24')") && strcontains(output.manifests["hosted-cluster-web.yaml"], "volumeBindingMode: WaitForFirstConsumer")
+    error_message = "The cluster gets its default storage class and the admission policy of its load balancers, within its subnet."
+  }
+}
+
 run "rejects_an_unknown_datastore" {
   command = plan
 
@@ -97,7 +125,7 @@ run "rejects_a_cluster_without_a_worker_per_zone" {
   variables {
     clusters = {
       web = {
-        address            = "192.0.2.76", network = "n", subnet = "s", zones = ["az1", "az2"],
+        address            = "192.0.2.76", network = "n", subnet = "s", cidr = "10.23.0.0/24", zones = ["az1", "az2"],
         kubernetes_version = "v1.35.10", node_image = "i", workers = { count = 1, flavor = "f" }
       }
     }

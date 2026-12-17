@@ -3,7 +3,8 @@ variable "versions" {
     Pinned versions, set by the calling cluster module: the Kamaji edge build (the chart is taken
     from the source archive of its tag, verified by its SHA-256: Kamaji publishes no chart for edge
     builds), its Cluster API control plane provider, the kamaji-etcd chart of the datastores, the
-    image of the OpenStack cloud controller, and the Cilium chart of the hosted clusters.
+    images of the OpenStack cloud controller and of the Cinder CSI controller with its sidecars,
+    and the Cilium and Cinder CSI charts of the hosted clusters.
   EOT
   type = object({
     kamaji                = string
@@ -12,6 +13,12 @@ variable "versions" {
     kamaji_etcd           = string
     occm_image            = string
     cilium                = string
+    cinder_csi            = string
+    cinder_csi_image      = string
+    csi_attacher          = string
+    csi_provisioner       = string
+    csi_resizer           = string
+    csi_livenessprobe     = string
   })
 }
 
@@ -40,7 +47,8 @@ variable "clusters" {
     workers in the tenant's project (ADR-0022).
     - address: the entry of the shared cluster's stack that serves the control plane (API 6443,
       konnectivity 8132), advertised to the workers.
-    - network, subnet: names of the tenant's network and subnet, where the workers run.
+    - network, subnet, cidr: the tenant's network and subnet, where the workers run, and the
+      subnet's range (the internal load balancers of the cluster admit sources within it).
     - zones: compute zones of the workers, one machine deployment each.
     - kubernetes_version, node_image: version of the control plane and the workers, and the image
       built for it (visible in the tenant's project).
@@ -53,6 +61,7 @@ variable "clusters" {
     address            = string
     network            = string
     subnet             = string
+    cidr               = string
     zones              = list(string)
     kubernetes_version = string
     node_image         = string
@@ -75,5 +84,9 @@ variable "clusters" {
   validation {
     condition     = alltrue([for c in var.clusters : length(c.zones) > 0 && c.workers.count >= length(c.zones)])
     error_message = "Each hosted cluster needs at least one zone and one worker per zone."
+  }
+  validation {
+    condition     = alltrue([for c in var.clusters : can(cidrhost(c.cidr, 0))])
+    error_message = "Each hosted cluster's cidr is the range of its subnet, a CIDR."
   }
 }

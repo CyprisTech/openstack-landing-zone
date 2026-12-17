@@ -220,3 +220,149 @@ spec:
       - name: kubeconfig
         secret:
           secretName: ${name}-admin-kubeconfig
+---
+# The controller of the Cinder CSI driver of the hosted cluster, next to its control plane, with
+# the tenant's credential (D4, D5). Its sidecars read and write the tenant's API through the same
+# kubeconfig as the cloud controller. No snapshotter: the cluster has no snapshot CRDs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${name}-csi-controller
+  namespace: hosted-${name}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ${name}-csi-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ${name}-csi-controller
+    spec:
+      automountServiceAccountToken: false
+      containers:
+%{ for sidecar, image in {
+  csi-attacher    = ["csi-attacher:${versions.csi_attacher}", "--default-fstype=ext4"],
+  csi-provisioner = ["csi-provisioner:${versions.csi_provisioner}", "--default-fstype=ext4", "--extra-create-metadata"],
+  csi-resizer     = ["csi-resizer:${versions.csi_resizer}", "--handle-volume-inuse-error=false"],
+} ~}
+      - name: ${sidecar}
+        image: registry.k8s.io/sig-storage/${image[0]}
+        args:
+        - --csi-address=/csi/csi.sock
+        - --kubeconfig=/etc/kubernetes/admin.svc
+        - --timeout=3m
+        - --leader-election=true
+%{ for arg in slice(image, 1, length(image)) ~}
+        - ${arg}
+%{ endfor ~}
+        volumeMounts:
+        - name: socket
+          mountPath: /csi
+        - name: kubeconfig
+          mountPath: /etc/kubernetes/admin.svc
+          subPath: admin.svc
+          readOnly: true
+%{ endfor ~}
+      - name: liveness-probe
+        image: registry.k8s.io/sig-storage/livenessprobe:${versions.csi_livenessprobe}
+        args:
+        - --csi-address=/csi/csi.sock
+        volumeMounts:
+        - name: socket
+          mountPath: /csi
+      - name: cinder-csi-plugin
+        image: registry.k8s.io/provider-os/cinder-csi-plugin:${versions.cinder_csi_image}
+        args:
+        - /bin/cinder-csi-plugin
+        - --endpoint=unix:///csi/csi.sock
+        - --cloud-config=/etc/config/cloud.conf
+        - --cluster=${name}
+        - --provide-node-service=false
+        - --with-topology=true
+        ports:
+        - name: healthz
+          containerPort: 9808
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: healthz
+          initialDelaySeconds: 10
+          periodSeconds: 60
+          failureThreshold: 5
+        volumeMounts:
+        - name: socket
+          mountPath: /csi
+        - name: cloud-conf
+          mountPath: /etc/config
+          readOnly: true
+      volumes:
+      - name: socket
+        emptyDir: {}
+      - name: cloud-conf
+        secret:
+          secretName: ${name}-cloud-conf
+      - name: kubeconfig
+        secret:
+          secretName: ${name}-admin-kubeconfig
+---
+# The node plugin of the Cinder CSI driver, in the hosted cluster. It finds its instance by the
+# metadata service and calls no OpenStack API: its configuration holds no credential (D5). The
+# chart's controller is left at zero replicas: the controller runs above.
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: ${name}-cinder-csi
+  namespace: hosted-${name}
+spec:
+  clusterSelector:
+    matchLabels:
+      platform.example.org/hosted: ${name}
+  repoURL: https://kubernetes.github.io/cloud-provider-openstack
+  chartName: openstack-cinder-csi
+  releaseName: cinder-csi
+  version: ${versions.cinder_csi}
+  namespace: kube-system
+  valuesTemplate: |
+    secret:
+      enabled: true
+      hostMount: false
+      create: true
+      name: cinder-csi-node-config
+      data:
+        cloud.conf: |
+          [Metadata]
+          search-order = configDrive,metadataService
+    csi:
+      plugin:
+        controllerPlugin:
+          replicas: 0
+    storageClass:
+      enabled: false
+---
+# Objects of the hosted cluster itself, applied in it by Cluster API: its default storage class,
+# and the admission policy of its LoadBalancer Services (internal, within its subnet).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${name}-cluster-resources
+  namespace: hosted-${name}
+data:
+  storage-class.yaml: |
+    ${indent(4, storage_class)}
+  load-balancer-policy.yaml: |
+    ${indent(4, load_balancer_policy)}
+---
+apiVersion: addons.cluster.x-k8s.io/v1beta2
+kind: ClusterResourceSet
+metadata:
+  name: ${name}-cluster-resources
+  namespace: hosted-${name}
+spec:
+  strategy: Reconcile
+  clusterSelector:
+    matchLabels:
+      platform.example.org/hosted: ${name}
+  resources:
+  - name: ${name}-cluster-resources
+    kind: ConfigMap

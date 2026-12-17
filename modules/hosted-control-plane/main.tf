@@ -29,6 +29,14 @@ locals {
       revision         = local.revision[k]
       workers_per_zone = local.workers_per_zone[k]
       versions         = var.versions
+      # Objects applied in the hosted cluster itself (ClusterResourceSet): the same default storage
+      # class and admission policy of LoadBalancer Services as the other clusters. A hosted cluster
+      # has no entry of the landing zone: only internal load balancers within its subnet.
+      storage_class = templatefile("${path.module}/../kubernetes-cluster/manifests/storage-class.yaml.tftpl", { storage_zone = null })
+      load_balancer_policy = templatefile("${path.module}/../kubernetes-cluster/manifests/load-balancer-policy.yaml.tftpl", {
+        cluster_cidr = c.cidr
+        entries      = {}
+      })
     }) },
   )
 }

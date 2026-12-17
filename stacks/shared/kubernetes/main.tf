@@ -92,7 +92,8 @@ module "hosted" {
   source = "../../../modules/hosted-control-plane"
 
   versions = {
-    for k in ["kamaji", "kamaji_archive_sha256", "kamaji_provider", "kamaji_etcd", "occm_image", "cilium"] : k => module.cluster.versions[k]
+    for k in ["kamaji", "kamaji_archive_sha256", "kamaji_provider", "kamaji_etcd", "occm_image", "cilium",
+    "cinder_csi", "cinder_csi_image", "csi_attacher", "csi_provisioner", "csi_resizer", "csi_livenessprobe"] : k => module.cluster.versions[k]
   }
   addons_label = "platform.example.org/addons"
   datastores   = var.hosted_control_planes.datastores
@@ -100,6 +101,7 @@ module "hosted" {
     address            = module.cluster.entries["hosted-${k}"]
     network            = c.network
     subnet             = c.subnet
+    cidr               = c.cidr
     zones              = coalesce(c.zones, var.zones)
     kubernetes_version = c.kubernetes_version
     node_image         = c.node_image

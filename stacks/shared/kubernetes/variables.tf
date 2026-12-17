@@ -355,7 +355,8 @@ variable "hosted_control_planes" {
       - sources: the tenant's address as this cluster sees it (its router on the internal services
         plane with NAT, its range without): the only source of the cluster's entry, required.
       - host: host number of the entry, on a plane without NAT (as for services).
-      - network, subnet: names of the tenant's network and subnet, where its workers run.
+      - network, subnet, cidr: the tenant's network and subnet, where its workers run, and the
+        subnet's range (outputs of the tenant's stack).
       - zones: compute zones of the workers; default: the zones of this cluster.
       - kubernetes_version, node_image: of the control plane and the workers; the image must be
         visible in the tenant's project.
@@ -374,6 +375,7 @@ variable "hosted_control_planes" {
       host               = optional(number)
       network            = string
       subnet             = string
+      cidr               = string
       zones              = optional(list(string))
       kubernetes_version = string
       node_image         = string

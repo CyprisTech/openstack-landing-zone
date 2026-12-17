@@ -23,6 +23,13 @@ locals {
     kamaji_provider       = "v0.22.0"
     kamaji_etcd           = "0.19.0"  # kamaji-etcd chart of the datastores
     occm_image            = "v1.36.0" # the cloud controllers of the hosted clusters
+    # The controller of the Cinder CSI driver of the hosted clusters, with the sidecars of the
+    # openstack-cinder-csi chart above.
+    cinder_csi_image  = "v1.36.0"
+    csi_attacher      = "v4.10.0"
+    csi_provisioner   = "v5.3.0"
+    csi_resizer       = "v1.14.0"
+    csi_livenessprobe = "v2.17.0"
   }
 
   # Workers: one machine deployment per zone (ADR-0012), the count spread as evenly as possible,
