@@ -82,7 +82,7 @@ run "private_cluster" {
   }
 
   assert {
-    condition     = length(module.cluster.entries) == 0 && output.service_address == null
+    condition     = length(module.cluster[0].entries) == 0 && output.service_address == null
     error_message = "A private cluster has no ingress and no service address."
   }
 
@@ -92,7 +92,7 @@ run "private_cluster" {
   }
 
   assert {
-    condition     = !strcontains(module.cluster.manifests["addons.yaml"], "namespace: traefik")
+    condition     = !strcontains(module.cluster[0].manifests["addons.yaml"], "namespace: traefik")
     error_message = "A private cluster deploys no ingress."
   }
 }
@@ -106,12 +106,12 @@ run "published_through_the_entry_point" {
   }
 
   assert {
-    condition     = length(module.cluster.entries) == 1 && contains(keys(module.cluster.entries), "public") && contains(keys(output.published_domains), "apps.example.org")
+    condition     = length(module.cluster[0].entries) == 1 && contains(keys(module.cluster[0].entries), "public") && contains(keys(output.published_domains), "apps.example.org")
     error_message = "Through the entry point, the cluster has its ingress and publishes its domains."
   }
 
   assert {
-    condition     = strcontains(module.cluster.manifests["addons.yaml"], "namespace: traefik")
+    condition     = strcontains(module.cluster[0].manifests["addons.yaml"], "namespace: traefik")
     error_message = "Through the entry point, the cluster deploys its ingress."
   }
 }
@@ -128,7 +128,7 @@ run "declared_services" {
   }
 
   assert {
-    condition     = contains(keys(module.cluster.entries), "game") && keys(output.services) == ["game"]
+    condition     = contains(keys(module.cluster[0].entries), "game") && keys(output.services) == ["game"]
     error_message = "A declared service is an entry of the cluster."
   }
 }

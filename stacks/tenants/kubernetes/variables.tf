@@ -29,14 +29,36 @@ variable "volume_zones" {
   default     = {}
 }
 
-variable "image" {
-  description = "Image name of the bootstrap instance (an Ubuntu LTS cloud image)."
+variable "control_plane" {
+  description = <<-EOT
+    Where the cluster's control plane runs (ADR-0022, D1):
+    - "instances" (the default): its own instances in this project, with their API load balancer,
+      created by Cluster API from the bootstrap instance;
+    - "hosted": as pods in the shared cluster (Kamaji). This stack then creates the cluster's
+      network and its routers only, and no cluster: output hosted gives what the shared
+      cluster's stack declares (hosted_control_planes), which creates the workers here. A hosted
+      cluster is private (exposure = "none") and joins the internal services plane, where its
+      control plane is.
+  EOT
   type        = string
+  default     = "instances"
+
+  validation {
+    condition     = contains(["instances", "hosted"], var.control_plane)
+    error_message = "control_plane must be \"instances\" or \"hosted\"."
+  }
+}
+
+variable "image" {
+  description = "Image name of the bootstrap instance (an Ubuntu LTS cloud image). Required with control_plane = \"instances\"."
+  type        = string
+  default     = null
 }
 
 variable "flavor" {
-  description = "Flavor name of the bootstrap instance (kind runs there: 2 vCPU and 4 GiB at least)."
+  description = "Flavor name of the bootstrap instance (kind runs there: 2 vCPU and 4 GiB at least). Required with control_plane = \"instances\"."
   type        = string
+  default     = null
 }
 
 variable "boot_volume_size" {
@@ -226,7 +248,8 @@ variable "bootstrap" {
 
 variable "cluster" {
   description = <<-EOT
-    The Kubernetes cluster created by Cluster API.
+    The Kubernetes cluster created by Cluster API. Required with control_plane = "instances";
+    a hosted cluster is declared in the shared cluster's stack.
     - node_image: name of the image built by images/kubernetes-node.
     - kubernetes_version: must match the node image.
     - control_plane_count: 3 for a highly available control plane.
@@ -257,14 +280,15 @@ variable "cluster" {
     pod_cidr     = optional(string, "10.244.0.0/16")
     service_cidr = optional(string, "10.96.0.0/12")
   })
+  default = null
 
   validation {
-    condition     = contains([1, 3, 5], var.cluster.control_plane_count)
+    condition     = var.cluster == null || contains([1, 3, 5], try(var.cluster.control_plane_count, 1))
     error_message = "control_plane_count must be 1, 3 or 5 (an odd number for etcd)."
   }
 
   validation {
-    condition     = var.cluster.control_plane_root_volume_size >= 0 && var.cluster.worker_root_volume_size >= 0
+    condition     = var.cluster == null || (try(var.cluster.control_plane_root_volume_size, 0) >= 0 && try(var.cluster.worker_root_volume_size, 0) >= 0)
     error_message = "Root volume sizes are GiB, or 0 for the flavor's local disk."
   }
 }

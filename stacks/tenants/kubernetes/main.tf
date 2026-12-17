@@ -6,9 +6,13 @@
 locals {
   public  = var.exposure == "public"
   exposed = var.exposure != "none"
+  hosted  = var.control_plane == "hosted"
+  # The cluster of this project, when its inputs are given (a precondition below requires them).
+  instances = !local.hosted && var.image != null && var.flavor != null && var.cluster != null
 }
 
 module "cluster" {
+  count  = local.instances ? 1 : 0
   source = "../../../modules/kubernetes-cluster"
 
   name = "${var.site}-published"
@@ -69,5 +73,63 @@ resource "terraform_data" "exposure" {
       condition     = var.exposure != "entry-point" || length(var.edge_sources) > 0
       error_message = "exposure = \"entry-point\" needs edge_sources: output publication_sources of stack shared/entry-point."
     }
+    precondition {
+      condition     = local.hosted || (var.image != null && var.flavor != null && var.cluster != null)
+      error_message = "control_plane = \"instances\" needs image, flavor (the bootstrap instance) and cluster."
+    }
+    precondition {
+      condition     = !local.hosted || (var.exposure == "none" && length(var.services) == 0)
+      error_message = "A hosted cluster is private: exposure = \"none\", no services."
+    }
+    precondition {
+      condition     = !local.hosted || contains(keys(var.plane_attachment), "internal")
+      error_message = "A hosted cluster joins the internal services plane, where the entry of its control plane is: plane_attachment needs internal."
+    }
   }
+}
+
+# Hosted control plane (ADR-0022, D1): the cluster's network and its routers, no cluster. The
+# workers join the internal services plane, where the entry of their control plane is; their
+# default route is their own router to egress_network (images, packages). Nothing else: no
+# bootstrap instance, no floating IP, no server group, no load balancer.
+module "hosted_planes" {
+  count  = local.hosted ? 1 : 0
+  source = "../../../modules/plane-attachment"
+
+  planes         = ["internal"]
+  attachment     = var.plane_attachment
+  default_router = "egress"
+}
+
+module "hosted_network" {
+  count  = local.hosted ? 1 : 0
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.9"
+
+  tenant = {
+    existing = {
+      networks = merge({
+        egress = { name = var.egress_network.network, subnets = { for k, s in { main = var.egress_network.subnet } : k => { name = s } if s != null } }
+      }, module.hosted_planes[0].networks)
+    }
+    networks = {
+      (local.hosted_network) = {
+        mtu = var.network_mtu
+        subnets = {
+          main = { cidr = var.cluster_cidr, dns_nameservers = var.dns_nameservers }
+        }
+        routers = merge({
+          egress = { external_network = "egress", internal_subnet = "main" }
+        }, module.hosted_planes[0].routers)
+      }
+    }
+  }
+}
+
+locals {
+  hosted_network = "${var.site}-hosted"
+}
+
+data "openstack_networking_router_v2" "hosted_internal" {
+  count     = local.hosted && try(var.plane_attachment.internal.nat, false) ? 1 : 0
+  router_id = module.hosted_network[0].networks[local.hosted_network].routers["internal"].id
 }
