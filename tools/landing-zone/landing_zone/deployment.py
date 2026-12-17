@@ -123,7 +123,34 @@ def check(config, base):
                                                                        SERVICE_STACKS)):  # fmt: skip
         for index, member in enumerate(members):
             problems += check_member(kind, index, member, types, base, seen, names)
+    clusters = {s.get("name") for s in config.get("shared-services", []) if s.get("type") == "kubernetes"}
+    for index, member in enumerate(tenants):
+        if member.get("control_plane", "instances") == "hosted":
+            problems += check_hosted(index, member, clusters)
     return problems
+
+
+def check_hosted(index, member, clusters):
+    """The problems of a Kubernetes tenant whose control plane is hosted in a shared cluster (ADR-0022)."""
+    where = f"tenants[{index}] ({member.get('name', '')})"
+    problems = []
+    if member.get("type") != "kubernetes":
+        problems.append(f"{where}.control_plane: \"hosted\" is for a tenant of type kubernetes")
+    if member.get("hosted_by") not in clusters:
+        problems.append(f"{where}.hosted_by: the name of a shared service of type kubernetes, which hosts its control plane")
+    hosted = member.get("hosted", {})
+    if not all(k in hosted for k in ("kubernetes_version", "node_image", "workers")):
+        problems.append(f"{where}.hosted: kubernetes_version, node_image and workers (count, flavor) of the cluster")
+    if member.get("planes", {}).get("internal") != "tenant":
+        problems.append(f"{where}.planes: internal = \"tenant\", the plane of its control plane's entry")
+    if "publication" in member.get("planes", {}):
+        problems.append(f"{where}.planes: a hosted cluster is private, without publication")
+    return problems
+
+
+def hosted_tenants(config, host):
+    """The tenants whose control plane the shared cluster host runs."""
+    return [t for t in config["tenants"] if t.get("control_plane") == "hosted" and t.get("hosted_by") == host]
 
 
 def check_member(kind, index, member, types, base, seen, tenants):
@@ -206,6 +233,7 @@ def scenario(config):
     options["planes"]["tenant_ranges"] = ranges
     options["planes"]["own_inputs"] = True  # the planes themselves are in the stack's own inputs file
     deployed = [m for m, path in members(config) if path]
+    deployed = [m for m in deployed if m.get("control_plane", "instances") != "hosted"]  # created by their shared cluster
     options["clusters"] = [m["name"] for m in deployed if m["type"] == "kubernetes"]
     services = [s for s in config.get("shared-services", []) if s["type"] != "existing"]
     sequence = ["prep", "planes"]
@@ -275,8 +303,8 @@ def register(config):
                                                     config=config)  # fmt: skip
         guide = "service-vm" if kind == "service" and member["type"] == "vm" else kind
         GUIDES[f"{kind}-{member['name']}"] = MEMBER_GUIDES[guide]
-        if member["type"] == "kubernetes":
-            STEPS[f"cluster-{member['name']}"] = partial(cluster_step, tenant=member)
+        if member["type"] == "kubernetes" and member.get("control_plane", "instances") != "hosted":
+            STEPS[f"cluster-{member['name']}"] = partial(cluster_step, tenant=member, config=config)
             GUIDES[f"cluster-{member['name']}"] = MEMBER_GUIDES["cluster"]
     STEPS["deploy-egress"] = deploy_egress
     STEPS["deploy-entry-point"] = deploy_entry_point
@@ -323,11 +351,14 @@ def tenant_step(ctx, report, tenant, config=None):
         inputs["dns_nameservers"] = [ctx.value("resolver", "resolver")]
     if tenant.get("egress_proxy") and ctx.has("egress"):  # out through the shared egress, no egress router
         inputs.update(shared_egress={"proxy": ctx.value("egress", "proxy")}, egress_network=None)
-    if tenant["type"] == "kubernetes":
+    hosted = tenant.get("control_plane") == "hosted"
+    if hosted:  # its network only: its shared cluster creates the cluster (ADR-0022)
+        inputs.update(control_plane="hosted", exposure="none")
+    elif tenant["type"] == "kubernetes":
         inputs["bootstrap"] = not kubeconfig(ctx, name).exists()
     ctx.set_inputs(name, **inputs)
     ctx.apply(name)
-    if tenant["type"] == "kubernetes" and inputs["bootstrap"]:
+    if tenant["type"] == "kubernetes" and not hosted and inputs["bootstrap"]:
         wait_for_bootstrap(ctx, name)
     elif tenant["type"] == "vm" and not tenant.get("egress_proxy"):  # those wait for their admission on the egress
         ctx.wait_for_instances(ctx.value(name, "bastion"), ctx.instances(name))
@@ -364,6 +395,9 @@ def service_step(ctx, report, tenant, config):
         inputs.update(name=name, cidr=tenant["cidr"])  # the vm stack's resources are named after it
     else:
         inputs.update(cluster_cidr=tenant["cidr"], bootstrap=not kubeconfig(ctx, name).exists())
+        hosted = hosted_clusters(ctx, tenant, config)
+        if hosted:
+            inputs["hosted_control_planes"] = hosted
     settings = certificates(ctx, name)
     if settings is not None:
         inputs["certificates"] = settings
@@ -373,6 +407,25 @@ def service_step(ctx, report, tenant, config):
         ctx.wait_for_instances(ctx.value(name, "bastion"), ctx.instances(name))
     elif inputs["bootstrap"]:
         wait_for_bootstrap(ctx, name)
+
+
+def hosted_clusters(ctx, service, config):
+    """The input hosted_control_planes of a shared cluster: each deployed tenant it hosts, with its
+    network, subnet, range and sources (output hosted of the tenant's stack) and the cluster the
+    configuration declares (hosted). None when it hosts no cluster."""
+    clusters = {}
+    for tenant in hosted_tenants(config, service["name"]):
+        name = tenant["name"]
+        if not ctx.runner.dry_run and not ctx.tofu.deployed(ctx.stack(name)):
+            ctx.runner.echo(f"{service['name']}: hosted cluster {name} not deployed yet, added when this step runs again")
+            continue
+        network = ctx.value(name, "hosted")
+        if not isinstance(network, dict):  # a placeholder in a dry run
+            network = {k: f"<{name}.hosted.{k}>" for k in ("network", "subnet", "cidr")} | {"sources": [network]}
+        clusters[name] = dict(tenant["hosted"]) | network
+    if not clusters:
+        return None
+    return {"datastores": service.get("datastores", {"default": {}}), "clusters": clusters}
 
 
 def deploy_egress_tenants(ctx, report, tenants):
@@ -409,19 +462,26 @@ def deploy_publish(ctx, report, tenants):
         raise RuntimeError(f"publish-domains.sh failed:\n{result.stderr.strip()}")
 
 
-def cluster_step(ctx, report, tenant):
+def cluster_step(ctx, report, tenant, config=None):
     """A Kubernetes tenant's cluster: created from its bootstrap instance the first time, then
-    updated from the stack (update-cluster.sh) at each deployment."""
+    updated from the stack (update-cluster.sh) at each deployment. A shared cluster that hosts
+    control planes gets their credentials at each run (ADR-0022, D5): never in a state."""
     name = tenant["name"]
-    config = kubeconfig(ctx, name)
-    if config.exists():
-        update_cluster(ctx, name, config)
+    path = kubeconfig(ctx, name)
+    hosted = {}
+    for member in hosted_tenants(config, name) if config else []:
+        hosted[member["name"]] = ctx.work / f"{member['name']}-hosted-clouds.yaml"
+        cluster_credential(ctx, member["cluster_cloud"], hosted[member["name"]])
+    if path.exists():
+        update_cluster(ctx, name, path, hosted=hosted)
         return
     credential = ctx.work / f"{name}-clouds.yaml"  # written by step prep in a campaign
     entry = tenant.get("cluster_cloud") or ctx.config.get("cluster_clouds", {}).get(name)
     if not credential.exists() and entry:
         cluster_credential(ctx, entry, credential)
-    kubectl = create_cluster(ctx, name, credential, config)
+    kubectl = create_cluster(ctx, name, credential, path)
+    if hosted:  # not from the bootstrap instance: from here, with their credentials
+        kubectl = update_cluster(ctx, name, path, hosted=hosted)
     if tenant.get("demo"):  # the services the stack demonstrates (its demo directory)
         from .steps.shared import deploy_demos  # noqa: PLC0415
 

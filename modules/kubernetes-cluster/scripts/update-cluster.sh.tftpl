@@ -141,6 +141,11 @@ python3 -c 'import sys, yaml; print(yaml.safe_dump_all([d for d in yaml.safe_loa
 #     (its chart from the source archive of the pinned edge build, the digest checked), the
 #     datastores, then each hosted cluster with its credential: hosted/<name>/clouds.yaml (entry
 #     "openstack") and cacert.pem, given by lz at each run, never in a state.
+#     From the bootstrap instance (create-cluster.sh), nothing: it has neither these credentials
+#     nor helm; the next run from the administration sources adds them.
+if $from_bootstrap; then
+  echo "hosted control planes: added by the next run of update-cluster.sh from the administration sources"
+else
 kamaji_installed=$(kubectl get providers -n kamaji-system -o jsonpath='{.items[0].version}' 2>/dev/null || true)
 if [[ "$kamaji_installed" != "${versions.kamaji_provider}" ]]; then
   printf 'providers:\n- name: kamaji\n  url: https://github.com/clastix/cluster-api-control-plane-provider-kamaji/releases/%s/control-plane-components.yaml\n  type: ControlPlaneProvider\n' \
@@ -179,6 +184,7 @@ kubectl -n hosted-${name} get secret ${name}-cloud-config >/dev/null 2>&1 \
 wait_webhooks -f manifests/hosted-cluster-${name}.yaml
 kubectl apply -f manifests/hosted-cluster-${name}.yaml
 %{ endfor ~}
+fi
 %{ endif ~}
 %{ if certificates != null ~}
 

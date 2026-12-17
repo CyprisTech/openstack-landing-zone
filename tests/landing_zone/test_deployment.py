@@ -36,6 +36,54 @@ class ExampleTest(unittest.TestCase):
                           "transit", "deploy-publish", "cluster-apps"])  # fmt: skip
 
 
+class HostedTest(unittest.TestCase):
+    """A Kubernetes tenant whose control plane runs in the shared cluster (ADR-0022)."""
+
+    def config(self):
+        text = EXAMPLE.read_text() + """
+[[shared-services]]
+name          = "platform"
+type          = "kubernetes"
+cloud         = "platform"
+cluster_cloud = "platform-cluster"
+cidr          = "10.27.0.0/24"
+planes        = { internal = "shared", observability = "tenant" }
+
+[[tenants]]
+name          = "team"
+type          = "kubernetes"
+cloud         = "team"
+cluster_cloud = "team-cluster"
+cidr          = "10.28.0.0/24"
+planes        = { internal = "tenant" }
+control_plane = "hosted"
+hosted_by     = "platform"
+
+[tenants.hosted]
+kubernetes_version = "v1.36.5"
+node_image         = "ubuntu-2404-kube-v1.36.5"
+workers            = { count = 2, flavor = "m1.medium" }
+"""
+        # Beside the example: its inputs files are relative to it.
+        with tempfile.NamedTemporaryFile("w", suffix=".toml", dir=EXAMPLE.parent) as path:
+            path.write(text)
+            path.flush()
+            return deployment.load(Path(path.name))
+
+    def test_the_shared_cluster_creates_it_after_its_tenant_stack(self):
+        scenario = deployment.scenario(self.config())
+        steps = scenario.sequences["deploy"]
+        self.assertNotIn("cluster-team", steps)  # no bootstrap instance: the shared cluster creates it
+        self.assertLess(steps.index("tenant-team"), steps.index("service-platform"))  # its outputs first
+        self.assertLess(steps.index("service-platform"), steps.index("cluster-platform"))
+        self.assertNotIn("team", scenario.options["clusters"])
+
+    def test_its_shared_cluster_hosts_it(self):
+        config = self.config()
+        self.assertEqual([t["name"] for t in deployment.hosted_tenants(config, "platform")], ["team"])
+        self.assertEqual(deployment.hosted_tenants(config, "registry"), [])
+
+
 class UpgradeTest(unittest.TestCase):
     def test_lz_upgrade_applies_the_steps_of_deploy(self):
         scenario = deployment.scenario(deployment.load(EXAMPLE))
@@ -72,6 +120,14 @@ class ChecksTest(unittest.TestCase):
     def test_a_kubernetes_tenant_needs_its_cluster_credential(self):
         found = self.problems('[[tenants]]\nname = "apps"\ntype = "kubernetes"\n')
         self.assertIn("tenants[0] (apps).cluster_cloud", found)
+
+    def test_a_hosted_control_plane_names_its_shared_cluster(self):
+        found = self.problems('[[tenants]]\nname = "team"\ntype = "kubernetes"\ncontrol_plane = "hosted"\n'
+                              'hosted_by = "nowhere"\nplanes = { publication = "tenant" }\n')
+        self.assertIn("tenants[0] (team).hosted_by", found)
+        self.assertIn("tenants[0] (team).hosted: kubernetes_version, node_image and workers", found)
+        self.assertIn("tenants[0] (team).planes: internal", found)
+        self.assertIn("tenants[0] (team).planes: a hosted cluster is private", found)
 
     def test_a_backend_key_names_the_stack(self):
         found = self.problems('[state]\nbackend = "s3"\nkey = "key=states.tfstate"\n')

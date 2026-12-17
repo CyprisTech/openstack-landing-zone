@@ -132,11 +132,12 @@ def create_cluster(ctx, key, credential, kubeconfig):
     return kubectl
 
 
-def update_cluster(ctx, key, kubeconfig, credential=None, admit=None):
+def update_cluster(ctx, key, kubeconfig, credential=None, admit=None, hosted=None):
     """Runs update-cluster.sh from the campaign host, an administration source (ADR-0017, D3):
     the stack's scripts and manifests in a directory of the work directory, then the script. With
     a credential, as the guide says to rotate it: its clouds.yaml (and the authority's
-    certificates) in that directory for the run, removed after."""
+    certificates) in that directory for the run, removed after. hosted: the credential of each
+    hosted cluster (ADR-0022), placed the same way in hosted/<name>/."""
     files = ctx.work / f"{key}-files"
     stack = ctx.stack(key)
     cmd = ["scripts/cluster-files.sh", stack, str(files), "--tool", ctx.tool]
@@ -150,6 +151,17 @@ def update_cluster(ctx, key, kubeconfig, credential=None, admit=None):
         if ca_cert:
             (files / "cacert.pem").write_text(Path(ca_cert).expanduser().read_text())
             placed.append(files / "cacert.pem")
+    for name, path in (hosted or {}).items():
+        if ctx.runner.dry_run:
+            break
+        directory = files / "hosted" / name
+        directory.mkdir(parents=True, exist_ok=True)
+        ctx.write_private(directory / "clouds.yaml", Path(path).read_text())
+        placed.append(directory / "clouds.yaml")
+        ca_cert = ctx.config.get("ca_cert")
+        if ca_cert:
+            (directory / "cacert.pem").write_text(Path(ca_cert).expanduser().read_text())
+            placed.append(directory / "cacert.pem")
     started = time.monotonic()
     env = dict(os.environ, KUBECONFIG=str(kubeconfig))
     try:

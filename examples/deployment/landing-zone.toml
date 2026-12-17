@@ -63,6 +63,18 @@ cidr          = "10.24.0.0/22"
 planes        = { publication = "tenant", observability = "tenant" }
 inputs        = "../../stacks/tenants/kubernetes/terraform.tfvars.example"
 
+# [[tenants]]                       # a Kubernetes tenant whose control plane runs in the shared cluster (ADR-0022)
+# name          = "team"
+# type          = "kubernetes"
+# cloud         = "team"
+# cluster_cloud = "team-cluster"    # its project's credential, held by the shared cluster: never in the tenant's cluster
+# cidr          = "10.26.0.0/24"
+# planes        = { internal = "tenant" }   # private: its control plane's entry is on the internal plane
+# control_plane = "hosted"          # lz deploys its network; the shared cluster creates the cluster
+# hosted_by     = "platform"        # the shared cluster below (uncomment it)
+# hosted        = { kubernetes_version = "v1.36.5", node_image = "ubuntu-2404-kube-v1.36.5", workers = { count = 2, flavor = "m1.medium" } }
+# inputs        = "../../stacks/tenants/kubernetes/terraform.tfvars.example"
+
 [[tenants]]
 name   = "legacy"
 type   = "existing"                 # a project you keep: attached to the planes, nothing deployed
@@ -82,6 +94,7 @@ internal_sources = ["10.25.0.0/24"] # its addresses on the internal services pla
 # planes        = { internal = "shared", observability = "tenant" }
 # consumers     = ["shop", "apps", "legacy"]
 # inputs        = "../../stacks/shared/kubernetes/terraform.tfvars.example"
+# datastores    = { default = {} }  # the etcd datastores of the hosted control planes (default: one, shared)
 
 [[shared-services]]                 # a shared service on virtual machines, offering a registry on the internal plane
 name      = "registry"

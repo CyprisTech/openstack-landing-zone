@@ -22,6 +22,24 @@ lz deploy landing-zone.toml
 
 `lz` declares the attachment (step 3), applies the planes, the tenant and the planes again (steps 5 and 6), and publishes its domains (step 7). `lz deploy` destroys nothing: to remove a tenant, follow *Remove a tenant* below, then remove its block. By hand: steps 3 to 7.
 
+A Kubernetes tenant whose control plane runs in the shared cluster ([ADR-0022](../adr/0022-hosted-control-planes.md)) takes `control_plane = "hosted"`, the name of the shared cluster that hosts it, and its cluster:
+
+```toml
+[[tenants]]
+name          = "team"
+type          = "kubernetes"
+cloud         = "team"
+cluster_cloud = "team-cluster"        # its project's credential, held by the shared cluster
+cidr          = "10.21.8.0/24"
+planes        = { internal = "tenant" }
+control_plane = "hosted"
+hosted_by     = "platform"            # a [[shared-services]] block of type kubernetes
+hosted        = { kubernetes_version = "v1.36.5", node_image = "ubuntu-2404-kube-v1.36.5", workers = { count = 2, flavor = "m1.medium" } }
+inputs        = "team.tfvars"         # egress, egress_network: the cluster is private
+```
+
+`lz` applies the tenant's stack (its network only), then the shared cluster's stack with the cluster declared there, and creates it from the shared cluster with the tenant's credential, given at each run and never written in a state. There is no bootstrap instance and no control plane in the tenant's project: the workers run there.
+
 ## 1. Project and credentials
 
 Create the project (provider's console or API, or [`cloud-baseline`](https://github.com/CyprisTech/terraform-openstack-cloud-baseline) on a private cloud), with resources in the same region as the other projects, and an application credential scoped to it, with the roles `member` and `load-balancer_member`. Add it to `clouds.yaml`. A Kubernetes tenant needs a second credential for the cluster itself ([Kubernetes tenant](../../stacks/tenants/kubernetes/README.md)).
