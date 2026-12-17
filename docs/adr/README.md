@@ -26,6 +26,7 @@ ADRs record decisions. The living specification (topology, flows, contracts, siz
 | [0018](0018-deployment-tool.md) | The campaign becomes the deployment tool | Accepted; refines 0005, 0017 |
 | [0020](0020-paths-into-tenants-and-published-shared-services.md) | Paths into tenants and published shared services | Accepted; refines 0004, 0005, 0006, 0010 |
 | [0021](0021-several-landing-zones-and-sites.md) | Several landing zones in a cloud, and landing zones per site | Proposed; refines 0003, 0011, 0012 |
+| [0022](0022-hosted-control-planes.md) | Hosted control planes in the shared cluster | Proposed; refines 0009, 0010, 0020 |
 
 ## Writing an ADR
 
