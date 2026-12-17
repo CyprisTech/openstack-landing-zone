@@ -55,6 +55,14 @@ The cluster holds its application credential in two secrets: one for Cluster API
 
 Then delete the `clouds.yaml` of the directory. Also replace `/opt/platform/clouds.yaml` on the bootstrap instance, if there is one, before using it to delete the cluster.
 
+## Hosted clusters
+
+A cluster whose control plane is hosted in the shared cluster ([ADR-0022](../adr/0022-hosted-control-planes.md)) is declared in the shared cluster's stack (`hosted_control_planes`), not in its tenant's: every step of its life is a change of that stack, then [an update of the shared cluster](#update-a-cluster-after-an-apply), with the credential of each hosted cluster in `hosted/<name>/` of the directory of its files (`clouds.yaml`, entry `openstack`, and `cacert.pem`). `lz` places them at each run from `cluster_cloud` of the tenant. Its kubeconfig is in the shared cluster, secret `<name>-admin-kubeconfig` of the namespace `hosted-<name>`.
+
+- **Upgrade Kubernetes**: write the new `kubernetes_version` and `node_image` of the cluster in `hosted_control_planes.clusters`, apply, update the shared cluster. Kamaji replaces the control plane pods, then Cluster API replaces the workers one at a time; the image must be visible in the tenant's project.
+- **Rotate its credential**: put the new one in `hosted/<name>/` and update the shared cluster: it replaces the cluster's secrets in `hosted-<name>`. Restart the cloud controller and the CSI controller of the cluster (`kubectl -n hosted-<name> rollout restart deployment`), check an internal load balancer as above, then revoke the old credential.
+- **Delete it**: delete its `Cluster` object from the shared cluster and wait until its machines are gone (`kubectl -n hosted-<name> delete cluster <name> --wait`), then remove it from `hosted_control_planes`, apply and update the shared cluster; then the tenant's stack can be destroyed. Its share of a datastore is freed by Kamaji.
+
 ## Delete a cluster
 
 For either cluster: `S=stacks/tenants/kubernetes` (the published cluster) or `S=stacks/shared/kubernetes` (the shared cluster), with its kubeconfig. The bootstrap instance deletes the cluster: set `bootstrap = true` in the stack and apply if it was removed.

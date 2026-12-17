@@ -10,6 +10,7 @@ Who holds which credential, how far a compromised component reaches, and what in
 |---|---|---|
 | Each stack | one application credential of its own project, in the `clouds.yaml` of whoever applies the stack | `member` (and `load-balancer_member` where it creates load balancers); nothing on another project ([ADR-0005](../adr/0005-stacks-contracts-and-access.md)) |
 | Each Kubernetes cluster | an application credential dedicated to the cluster, created by an administrator and copied to the bootstrap instance, then held by Cluster API, the cloud controller and Cinder CSI | the same roles, in the cluster's project; rotated without downtime ([lifecycle guide](../guides/kubernetes-lifecycle.md)) |
+| Each hosted cluster ([ADR-0022](../adr/0022-hosted-control-planes.md)) | an application credential of the tenant's project, given to the shared cluster's update at each run and held there, in the cluster's namespace, by Cluster API, the cloud controller and the Cinder CSI controller, which run beside its control plane | the same roles, in the tenant's project; never in the tenant's cluster, whose node plugin of the CSI driver holds no credential. The shared cluster's operator can read it, as it can read the hosted control planes and their datastores: the boundary is between tenants, not between a tenant and the operator |
 | Administrators | their SSH keys on the bastions and instances; their addresses in the inputs (`admin`, `bastion.ssh_cidrs`) | SSH and the Kubernetes APIs, from those addresses only ([administration paths](architecture.md#administration-paths)) |
 
 The states hold what the stacks are given, the credentials of a DNS provider for the certificates among them: keep them in a backend with access control and encryption, itself backed up ([rebuild](../guides/rebuild.md)). No credential of a cluster is in a state.
@@ -23,6 +24,7 @@ The shared services are the only points that several tenants reach, and the entr
 | Entry point | the tenants' service addresses, on their service port | a tenant's instances or other ports; the other shared services, except the receiver it pushes to |
 | Receiver | nothing: every flow to it is pushed | a tenant, the other shared services |
 | Internal service | nothing: its consumers call it | a tenant, the other shared services |
+| Shared cluster, hosted control planes | each hosted cluster's workers open every connection to their control plane (API, konnectivity) | a tenant's network: no path into tenants; a hosted cluster reaches its own entry only |
 | Hub project | runs no instance | — |
 
 ### If a component is compromised

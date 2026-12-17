@@ -37,6 +37,23 @@ monitoring = { receiver = "http://203.0.113.10:9090" }
 # ranges of the users. Empty keeps the services closed.
 consumers = ["198.51.100.20/32"]
 
+# Control planes of Kubernetes tenants hosted here (ADR-0022): each tenant's stack, with
+# control_plane = "hosted", gives network, subnet, cidr and sources (its output hosted).
+# Each one's credential goes in hosted/<name>/ of the cluster's files at each update.
+# hosted_control_planes = {
+#   clusters = {
+#     team = {
+#       network            = "site-a-hosted"
+#       subnet             = "site-a-hosted-main"
+#       cidr               = "10.26.0.0/24"
+#       sources            = ["10.26.0.0/24"]
+#       kubernetes_version = "v1.36.5"
+#       node_image         = "ubuntu-2404-kube-v1.36.5"
+#       workers            = { count = 2, flavor = "m1.medium" }
+#     }
+#   }
+# }
+
 # How this stack joins the planes: its entry of the attachments output of stack shared/planes,
 # whether the planes are the operator's or built in a hub project. For example:
 #   tofu -chdir=../../shared/planes output -json attachments | jq '{plane_attachment: .shared.planes}' > planes.auto.tfvars.json

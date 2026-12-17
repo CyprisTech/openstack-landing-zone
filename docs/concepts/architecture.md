@@ -353,6 +353,8 @@ The operations and their order:
 
 A cluster is created by Cluster API with the OpenStack provider, from a temporary bootstrap instance, then manages itself ([ADR-0002](../adr/0002-platform-kubernetes.md)); its add-ons are declared with Cluster API, and its lifecycle beyond the landing zone is Cluster API's ([ADR-0009](../adr/0009-kubernetes-lifecycle.md)). A published cluster is a tenant ([`stacks/tenants/kubernetes`](../../stacks/tenants/kubernetes/README.md#how-the-cluster-is-created), where the creation and the settings are described); a cluster of shared services is a [shared service](../../stacks/shared/kubernetes/README.md) ([ADR-0010](../adr/0010-kubernetes-shared-services.md)).
 
+**Hosted control planes** (`v0.7`, experimental, [ADR-0022](../adr/0022-hosted-control-planes.md)): a Kubernetes tenant may instead have its control plane run as pods of the shared cluster, by Kamaji, from an etcd datastore of that cluster. Its stack creates its network only ([`control_plane = "hosted"`](../../stacks/tenants/kubernetes/README.md#hosted-control-plane)); the shared cluster's stack declares the cluster, creates its workers in the tenant's project with the tenant's credential, and runs its cloud controller and the controller of its Cinder CSI driver, so the credential never reaches the tenant's cluster. The workers reach their control plane at an entry of the shared cluster on the internal services plane, admitted to that tenant alone; they open every connection, konnectivity included, so no path leads into the tenant.
+
 ## Security model
 
 **Status:** delivered.

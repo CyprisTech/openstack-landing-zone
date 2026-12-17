@@ -146,7 +146,7 @@ The Kubernetes case adds two costs: a second header breaks the TLS handshake wit
 
 **Choose it when** your cloud offers one and its versions and options suit you: you give up control for less to operate.
 
-**One cluster per tenant.** A tenant is a team or a trust boundary, not an application: its cluster carries all of its applications. Sharing a cluster between tenants (namespaces with Capsule, hosted control planes with Kamaji) is a platform choice of level 3, not provided; the landing zone's shared cluster carries shared services, not the tenants' workloads ([ADR-0010](../adr/0010-kubernetes-shared-services.md)).
+**One cluster per tenant.** A tenant is a team or a trust boundary, not an application: its cluster carries all of its applications. Sharing a cluster between tenants (namespaces with Capsule) is a platform choice of level 3, not provided; the landing zone's shared cluster carries shared services, not the tenants' workloads ([ADR-0010](../adr/0010-kubernetes-shared-services.md)). What it can share is the control planes: with a hosted control plane, a tenant's cluster keeps its own workers in its project and its own API, served as pods of the shared cluster by Kamaji ([ADR-0022](../adr/0022-hosted-control-planes.md)), which saves three control plane instances, a load balancer and a bootstrap instance per cluster. The cost: the tenants' control planes depend on the shared cluster, and its operator can read their datastores and credentials.
 
 ## 10. Where the planes come from
 

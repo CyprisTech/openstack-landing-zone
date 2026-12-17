@@ -1,5 +1,7 @@
 # Copy to terraform.tfvars (git-ignored) and adapt to your cloud.
 cloud = "example-site-a-published"
+# control_plane = "hosted"  # the control plane in the shared cluster (ADR-0022): this stack creates
+#                           # the network only; image, flavor and cluster are not used, exposure = "none"
 site  = "site-a"
 zones = ["nova"]
 image = "ubuntu-24.04"
