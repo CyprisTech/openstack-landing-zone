@@ -50,9 +50,9 @@ tofu output -json certificates | jq '{certificates: .web}' > ../../../stacks/ten
 | Name | Source | Version |
 | ---- | ------ | ------- |
 | admission | ../../../modules/admission | n/a |
-| authority | git::https://github.com/CyprisTech/terraform-openstack-tenant.git | v0.1.6 |
+| authority | git::https://github.com/CyprisTech/terraform-openstack-tenant.git | v0.1.9 |
 | bastion | ../../../modules/bastion | n/a |
-| cloudinit | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit | v0.1.6 |
+| cloudinit | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit | v0.1.9 |
 | planes | ../../../modules/plane-attachment | n/a |
 
 ### Resources

@@ -117,7 +117,7 @@ As for both clusters: [delete a cluster](../../../docs/guides/kubernetes-lifecyc
 | Name | Source | Version |
 | ---- | ------ | ------- |
 | cluster | ../../../modules/kubernetes-cluster | n/a |
-| names | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns | v0.1.6 |
+| names | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns | v0.1.9 |
 
 ### Resources
 

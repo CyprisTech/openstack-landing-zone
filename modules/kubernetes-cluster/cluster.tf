@@ -134,7 +134,7 @@ locals {
 }
 
 module "cloudinit" {
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.9"
   count  = var.bootstrap ? 1 : 0
 
   hostname = local.instance

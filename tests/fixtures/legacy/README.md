@@ -36,8 +36,8 @@ tofu init && tofu apply
 | Name | Source | Version |
 | ---- | ------ | ------- |
 | bastion | ../../../modules/bastion | n/a |
-| cloudinit | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit | v0.1.6 |
-| legacy | git::https://github.com/CyprisTech/terraform-openstack-tenant.git | v0.1.6 |
+| cloudinit | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit | v0.1.9 |
+| legacy | git::https://github.com/CyprisTech/terraform-openstack-tenant.git | v0.1.9 |
 | planes | ../../../modules/plane-attachment | n/a |
 
 ### Resources

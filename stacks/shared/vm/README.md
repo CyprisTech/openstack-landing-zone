@@ -80,11 +80,11 @@ The consumers need the names (written in `internal_zone`, or published with your
 | acme | ../../../modules/acme-client | n/a |
 | admission | ../../../modules/admission | n/a |
 | bastion | ../../../modules/bastion | n/a |
-| cloudinit | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit | v0.1.6 |
+| cloudinit | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit | v0.1.9 |
 | metrics | ../../../modules/metrics-agent | n/a |
-| names | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns | v0.1.6 |
+| names | git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns | v0.1.9 |
 | planes | ../../../modules/plane-attachment | n/a |
-| service | git::https://github.com/CyprisTech/terraform-openstack-tenant.git | v0.1.6 |
+| service | git::https://github.com/CyprisTech/terraform-openstack-tenant.git | v0.1.9 |
 
 ### Resources
 

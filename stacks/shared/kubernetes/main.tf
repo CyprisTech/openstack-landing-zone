@@ -72,7 +72,7 @@ module "cluster" {
 # dns = "output", none is written; the dns_records output gives them in both cases (ADR-0016, D2).
 module "names" {
   count  = var.internal_zone != null && var.dns == "designate" ? 1 : 0
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/dns?ref=v0.1.9"
 
   records = {
     for d in var.cluster.domains : d => {

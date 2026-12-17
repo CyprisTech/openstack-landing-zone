@@ -97,7 +97,7 @@ module "bastion" {
 }
 
 module "cloudinit" {
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.9"
 
   hostname     = local.name
   users        = { for login, keys in var.users : login => { ssh_authorized_keys = keys, sudo = true } }
@@ -126,7 +126,7 @@ module "cloudinit" {
 }
 
 module "authority" {
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.9"
 
   tenant = {
     existing = {

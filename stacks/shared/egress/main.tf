@@ -95,7 +95,7 @@ module "metrics" {
 }
 
 module "cloudinit" {
-  source   = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.8"
+  source   = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git//modules/cloudinit?ref=v0.1.9"
   for_each = toset(local.instances)
 
   hostname = each.key
@@ -128,7 +128,7 @@ module "cloudinit" {
 
 module "egress" {
   # Git source: works with OpenTofu and Terraform alike (registry: CyprisTech/tenant/openstack).
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.9"
 
   tenant = {
     existing = {

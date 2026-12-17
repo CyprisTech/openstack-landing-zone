@@ -111,7 +111,7 @@ resource "terraform_data" "entries" {
 }
 
 module "tenant" {
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.9"
 
   tenant = {
     existing = {
@@ -174,7 +174,7 @@ resource "terraform_data" "cluster_network" {
 # depend on these addresses, and a change of an entry's plane would remove the interface before
 # the floating IP that uses it, which Neutron refuses.
 module "bootstrap" {
-  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.8"
+  source = "git::https://github.com/CyprisTech/terraform-openstack-tenant.git?ref=v0.1.9"
 
   tenant = {
     existing = {
