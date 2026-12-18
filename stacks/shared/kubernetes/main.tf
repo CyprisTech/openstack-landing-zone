@@ -46,13 +46,13 @@ module "cluster" {
       sources   = s.sources != null ? s.sources : local.sources
       host      = s.host
       } }, { for k, c in local.hosted_clusters : "hosted-${k}" => {
-      # The endpoint of a hosted control plane (ADR-0022, D3): API and konnectivity, admitted to
-      # that tenant alone, in front of the control plane's pods.
+      # The endpoint of a hosted control plane (ADR-0022, D3, D9): API and konnectivity, admitted
+      # to that tenant and to the administrators alone, in front of the control plane's pods.
       plane     = "internal"
       namespace = "hosted-${k}"
       selector  = { "kamaji.clastix.io/name" = k }
       ports     = [6443, 8132]
-      sources   = c.sources
+      sources   = distinct(concat(c.sources, var.admin.sources))
       host      = c.host
   } })
   reserved_hosts = var.service_addresses.reserved_hosts

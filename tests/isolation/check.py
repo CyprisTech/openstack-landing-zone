@@ -43,9 +43,10 @@ with --resolver (tests/fixtures/resolver), the private tenant uses that resolver
 internal services plane.
 
 With --hosted <name>=<kubeconfig> (repeatable; with --shared-kubeconfig), the rows of the hosted
-control planes are added (ADR-0022, D7): a pod of each hosted cluster reaches its own endpoint
-(API 6443, konnectivity 8132), and not the others' nor the shared services; the other tenants, the
-entry point and the receiver do not reach it; no datastore is reachable outside the shared cluster.
+control planes are added (ADR-0022, D7, D9): a pod of each hosted cluster reaches its own endpoint
+(API 6443, konnectivity 8132), and not the others' nor the shared services; the administrators
+reach it; the other tenants, the entry point and the receiver do not; no datastore is reachable
+outside the shared cluster.
 
 With --egress (stacks/shared/egress) and --egress-tenant (a vm tenant with egress = "shared"),
 the rows of the shared egress are added (ADR-0016, D1): through the proxy,
@@ -512,6 +513,8 @@ def hosted_rows(d, args):
             rows.append((f"hosted {name} pod", f"datastore {datastore}", 2379, "closed",
                          lambda k=pod, a=datastore: p.pod(k, a, 2379)))  # fmt: skip
     for name, address in endpoints.items():
+        rows.append(("test runner (administrator)", f"control plane of {name} {address}", 6443, "open",
+                     lambda a=address: p.local(a, 6443)))  # fmt: skip
         for source, probe in d.tenants():
             for port in (6443, 8132):
                 rows.append((source, f"control plane of {name} {address}", port, "closed", probe(address, port)))

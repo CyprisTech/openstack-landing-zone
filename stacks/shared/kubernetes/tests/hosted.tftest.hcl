@@ -83,8 +83,8 @@ run "an_entry_per_hosted_cluster" {
   command = plan
 
   assert {
-    condition     = strcontains(module.cluster.manifests["services.yaml"], "name: hosted-web\n  namespace: hosted-web") && strcontains(module.cluster.manifests["services.yaml"], "loadBalancerSourceRanges: [\"192.0.2.18/32\"]")
-    error_message = "The hosted cluster's entry, in its namespace, admits its tenant alone."
+    condition     = strcontains(module.cluster.manifests["services.yaml"], "name: hosted-web\n  namespace: hosted-web") && strcontains(module.cluster.manifests["services.yaml"], "loadBalancerSourceRanges: [\"192.0.2.18/32\",\"192.0.2.10/32\"]")
+    error_message = "The hosted cluster's entry, in its namespace, admits its tenant and the administrators alone."
   }
 
   assert {

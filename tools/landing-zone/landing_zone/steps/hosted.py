@@ -3,14 +3,13 @@ the shared cluster, created, checked, upgraded and deleted.
 
 Optional: the steps do nothing unless the campaign configuration has a clouds entry for at least one
 tenant of the scenario with control_plane = "hosted" (hosted-a, hosted-b). The shared cluster must
-exist (step cluster-shared). The campaign host reaches a hosted API through a port-forward of its
-Service in the shared cluster: its entry admits its tenant alone."""
+exist (step cluster-shared). The campaign host reaches a hosted API at its entry, as an
+administration source (ADR-0022, D9)."""
 
 import base64
 import os
-import subprocess
+import socket
 import time
-from urllib.parse import urlparse
 
 from ..checks import kubeconfig, record
 from ..context import StepFailed
@@ -125,48 +124,33 @@ def deployed(ctx):
 
 
 class HostedAPI:
-    """The API of a hosted cluster from the campaign host, for the time of a block: a port-forward of
-    its Service in the shared cluster, and the kubeconfig Kamaji writes for the shared cluster
-    (admin.svc) pointed at it, the name of the Service kept for TLS."""
+    """The API of a hosted cluster from the campaign host, an administration source its entry admits
+    (ADR-0022, D9), with the kubeconfig Kamaji writes for it (admin.conf: the address of the entry)."""
 
-    def __init__(self, ctx, name, port):
-        self.ctx, self.name, self.port = ctx, name, port
+    def __init__(self, ctx, name):
+        self.ctx, self.name = ctx, name
         self.path = ctx.work / f"{name}.kubeconfig"
-        self.proc = None
 
     def __enter__(self):
         ctx, name = self.ctx, self.name
-        if ctx.runner.dry_run:
-            return Kubectl(ctx, self.path)
-        import yaml  # noqa: PLC0415 (installed with the openstack client)
-
-        encoded = shared(ctx).out("-n", f"hosted-{name}", "get", "secret", f"{name}-admin-kubeconfig",
-                                  "-o", "jsonpath={.data.admin\\.svc}")  # fmt: skip
-        config = yaml.safe_load(base64.b64decode(encoded))
-        cluster = config["clusters"][0]["cluster"]
-        cluster["tls-server-name"] = urlparse(cluster["server"]).hostname
-        cluster["server"] = f"https://127.0.0.1:{self.port}"
-        ctx.write_private(self.path, yaml.safe_dump(config))
-        self.proc = subprocess.Popen(
-            ["kubectl", "--kubeconfig", str(kubeconfig(ctx, SHARED)), "-n", f"hosted-{name}", "port-forward", f"svc/{name}",
-             f"{self.port}:6443"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # fmt: skip
         k = Kubectl(ctx, self.path)
+        if ctx.runner.dry_run:
+            return k
+        encoded = shared(ctx).out("-n", f"hosted-{name}", "get", "secret", f"{name}-admin-kubeconfig",
+                                  "-o", "jsonpath={.data.admin\\.conf}")  # fmt: skip
+        ctx.write_private(self.path, base64.b64decode(encoded).decode())
         for _ in range(30):
             if k("get", "--raw", "/readyz", "--request-timeout=5s", check=False, quiet=True).returncode == 0:
                 return k
             time.sleep(2)
-        self.__exit__(None, None, None)
-        raise StepFailed(f"the API of hosted cluster {name} does not answer through the shared cluster")
+        raise StepFailed(f"the API of hosted cluster {name} does not answer at its entry")
 
     def __exit__(self, *exc):
-        if self.proc:
-            self.proc.terminate()
-            self.proc.wait()
-            self.proc = None
+        return False
 
 
 def api(ctx, index, member):
-    return HostedAPI(ctx, member["name"], 16443 + index)
+    return HostedAPI(ctx, member["name"])
 
 
 def workers(ctx, member):
@@ -264,6 +248,15 @@ def credentials_in(secrets):
     return found
 
 
+def local_probe(target, port):
+    """TCP probe from the campaign host."""
+    try:
+        with socket.create_connection((target, port), timeout=5):
+            return "open"
+    except OSError:
+        return "closed"
+
+
 def probe(k, target, port):
     """TCP probe from the probe pod of a hosted cluster."""
     r = k("-n", "default", "exec", "isolation-probe", "--", "sh", "-c",
@@ -332,6 +325,10 @@ def hosted_check(ctx, report):
             k("run", "isolation-probe", "-n", "default", "--image=docker.io/library/busybox:1.37", "--restart=Never",
               "--command", "--", "sleep", "600")  # fmt: skip
             k("wait", "-n", "default", "--for=condition=Ready", "pod/isolation-probe", "--timeout=120s")
+            admin = local_probe(endpoints[name], 6443) if not ctx.runner.dry_run else "open"
+            lines.append(f"this host (administrator) -> {name} {endpoints[name]}:6443 expected open, got {admin}")
+            if admin != "open":
+                failures.append(f"administrator -> {name}:6443: {admin}")
             rows = [(f"its control plane {endpoints[name]}", endpoints[name], port, "open") for port in (6443, 8132)]
             rows += [(f"control plane of {other} {addr}", addr, 6443, "closed") for other, addr in dict(endpoints).items()
                      if other != name]  # fmt: skip

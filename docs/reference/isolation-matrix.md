@@ -57,6 +57,7 @@ The checks the test scenario adds, with its test fixtures and its clusters:
 | the web and private tenants, not declared | the shared egress | its port | denied | the load balancer admits the declared tenants only (`allowed_cidrs`) |
 | a pod of a hosted cluster | its own control plane, at its entry in the shared cluster | 6443, 8132 | allowed | route to the internal services plane; the entry's load balancer admits that tenant's sources alone ([ADR-0022](../adr/0022-hosted-control-planes.md), D3) |
 | a pod of a hosted cluster | another hosted cluster's control plane, the shared cluster's services | 6443, 443 | denied | each entry admits its tenant alone; a hosted cluster is not a consumer of the shared services |
+| administrators | a hosted cluster's control plane | 6443 | allowed | the entry also admits the administration sources (`admin.sources` of the shared stack, [ADR-0022](../adr/0022-hosted-control-planes.md), D9) |
 | the other tenants, the entry point, the receiver | a hosted cluster's control plane | 6443, 8132 | denied | the entry's load balancer admits that tenant's sources alone |
 | a pod of a hosted cluster, a tenant | the datastores of the hosted control planes | 2379 | denied | the datastores are pods of the shared cluster, never exposed: no load balancer, no route into the cluster's networks |
 
