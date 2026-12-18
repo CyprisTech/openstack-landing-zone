@@ -21,15 +21,18 @@ locals {
     kamaji                = "26.12.3-edge"
     kamaji_archive_sha256 = "07eac4d2176fd0bba00ca7565ed1516be68325f0d644fbbd80e0f1958f9baa18"
     kamaji_provider       = "v0.22.0"
-    kamaji_etcd           = "0.19.0"  # kamaji-etcd chart of the datastores
-    occm_image            = "v1.36.0" # the cloud controllers of the hosted clusters
-    # The controller of the Cinder CSI driver of the hosted clusters, with the sidecars of the
-    # openstack-cinder-csi chart above.
-    cinder_csi_image  = "v1.36.0"
-    csi_attacher      = "v4.10.0"
-    csi_provisioner   = "v5.3.0"
-    csi_resizer       = "v1.14.0"
-    csi_livenessprobe = "v2.17.0"
+    kamaji_etcd           = "0.19.0" # kamaji-etcd chart of the datastores
+    # The images the hosted control planes write themselves, pinned by digest (tag@digest): Kamaji,
+    # the cloud controllers of the hosted clusters, and the controller of their Cinder CSI driver
+    # with the sidecars of the openstack-cinder-csi chart above, at its versions
+    # (tests/ci/check_pins.py checks both).
+    kamaji_image      = "26.12.3-edge@sha256:538172f62af6967bea08002eb904adde672d4499bd183062c5a708eb5e646797"
+    occm_image        = "v1.36.0@sha256:e354e40db2d0726ae7c3e40543f1408b4baa6272d983df28775ec351b1e51613"
+    cinder_csi_image  = "v1.36.0@sha256:78adaeb154c73c25ba8ebccded98e96b0c993f9fd1cec7daaa5e5ae37de7fff9"
+    csi_attacher      = "v4.10.0@sha256:be59d0556508d3dd419cc34c53062f170a28902ef36e832b947c7796458a083d"
+    csi_provisioner   = "v5.3.0@sha256:bb057f866177d5f4139a1527e594499cbe0feeb67b63aaca8679dfdf0a6016f9"
+    csi_resizer       = "v1.14.0@sha256:5e7cbb63fd497fa913caa21fee1a69f727c220c6fa83c5f8bb0995e2ad73a474"
+    csi_livenessprobe = "v2.17.0@sha256:9b75b9ade162136291d5e8f13a1dfc3dec71ee61419b1bfc112e0796ff8a6aa9"
   }
 
   # Workers: one machine deployment per zone (ADR-0012), the count spread as evenly as possible,

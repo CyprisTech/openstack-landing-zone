@@ -129,7 +129,16 @@ metadata:
 spec:
   clusterName: ${name}
   replicas: ${count}
+  # The labels Cluster API would default, written: the schema requires the selector.
+  selector:
+    matchLabels:
+      cluster.x-k8s.io/cluster-name: ${name}
+      cluster.x-k8s.io/deployment-name: ${name}-${zone}
   template:
+    metadata:
+      labels:
+        cluster.x-k8s.io/cluster-name: ${name}
+        cluster.x-k8s.io/deployment-name: ${name}-${zone}
     spec:
       clusterName: ${name}
       version: ${cluster.kubernetes_version}

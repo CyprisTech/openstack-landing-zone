@@ -3,14 +3,15 @@ variable "versions" {
     Pinned versions, set by the calling cluster module: the Kamaji edge build (the chart is taken
     from the source archive of its tag, verified by its SHA-256: Kamaji publishes no chart for edge
     builds), its Cluster API control plane provider, the kamaji-etcd chart of the datastores, the
-    images of the OpenStack cloud controller and of the Cinder CSI controller with its sidecars,
-    and the Cilium and Cinder CSI charts of the hosted clusters.
+    images (tag@digest) of Kamaji, of the OpenStack cloud controller and of the Cinder CSI
+    controller with its sidecars, and the Cilium and Cinder CSI charts of the hosted clusters.
   EOT
   type = object({
     kamaji                = string
     kamaji_archive_sha256 = string
     kamaji_provider       = string
     kamaji_etcd           = string
+    kamaji_image          = string
     occm_image            = string
     cilium                = string
     cinder_csi            = string

@@ -89,6 +89,21 @@ jobs:
           python3 tests/ci/render_scripts.py --tool tofu --out "$RUNNER_TEMP/rendered"
           shellcheck -S warning "$RUNNER_TEMP"/rendered/*
 
+      # The manifests of the hosted control planes against the schemas of their kinds (the CRDs of
+      # the pinned providers, unknown fields refused), and the images they write pinned by digest,
+      # the Cinder CSI controller at the versions of its chart.
+      - name: rendered manifests (kubeconform) and pins
+        if: matrix.tool == 'tofu' && matrix.version == 'latest'
+        run: |
+          curl -fsSLo kubeconform.tgz https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz
+          echo "c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3  kubeconform.tgz" | sha256sum -c -
+          tar xzf kubeconform.tgz kubeconform && rm kubeconform.tgz
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pyyaml==6.0.2
+          python3 tests/ci/render_scripts.py --tool tofu --manifests --out "$RUNNER_TEMP/manifests"
+          python3 tests/ci/validate_manifests.py "$RUNNER_TEMP/manifests" --kubeconform ./kubeconform
+          rm kubeconform
+          python3 tests/ci/check_pins.py
+
   tflint:
     runs-on: ubuntu-latest
     steps:

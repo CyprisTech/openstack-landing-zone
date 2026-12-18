@@ -41,7 +41,7 @@ helm repo add clastix https://clastix.github.io/charts --force-update >/dev/null
 helm dependency build "$kamaji_src/charts/kamaji" >/dev/null
 # The datastores are the stack's (below), not the chart's; the telemetry of Kamaji is off.
 helm upgrade --install kamaji "$kamaji_src/charts/kamaji" -n kamaji-system --create-namespace --wait --timeout 10m \
-  --set image.tag=${versions.kamaji} --set telemetry.disabled=true --set kamaji-etcd.deploy=false
+  --set image.tag=${versions.kamaji_image} --set telemetry.disabled=true --set kamaji-etcd.deploy=false
 rm -r "$kamaji_src"
 kubectl apply -f manifests/hosted-datastores.yaml
 %{ for name in clusters ~}

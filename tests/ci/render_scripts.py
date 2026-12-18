@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Renders the shell scripts written from templates, without a cloud, for shellcheck.
 
-    tests/ci/render_scripts.py --out <directory> [--tool tofu|terraform]
+    tests/ci/render_scripts.py --out <directory> [--tool tofu|terraform] [--manifests]
 
 Each target is a stack and one of its mocked tests (tests/*.tftest.hcl): its variables, with the
 overrides of the target, give the module its inputs. A run added for the time of the rendering
@@ -50,6 +50,12 @@ TARGETS = {
     "tenant-kubernetes": ("stacks/tenants/kubernetes", "exposure.tftest.hcl",
                           'exposure = "entry-point"\n    edge_sources = ["198.51.100.5/32"]', CLUSTER_SCRIPTS),
     "vm": ("stacks/tenants/vm", "exposure.tftest.hcl", CERTIFICATES + '\n    zones        = ["az-1"]', LEGO),
+}
+
+# Manifests, rendered the same way for their schema check (tests/ci/validate_manifests.py), with --manifests.
+MANIFESTS = {
+    "hosted": ("stacks/shared/kubernetes", "hosted.tftest.hcl", "",
+               {n: f'module.cluster.manifests["{n}"]' for n in ("hosted-datastores.yaml", "hosted-cluster-web.yaml")}),
 }
 
 
@@ -101,10 +107,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", required=True)
     parser.add_argument("--tool", default="tofu")
+    parser.add_argument("--manifests", action="store_true", help="the manifests of MANIFESTS instead of the scripts")
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for name, target in TARGETS.items():
+    for name, target in (MANIFESTS if args.manifests else TARGETS).items():
         render(args.tool, name, target, out)
 
 

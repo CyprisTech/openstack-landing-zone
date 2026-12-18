@@ -6,6 +6,7 @@ variables {
     kamaji_archive_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
     kamaji_provider       = "v0.22.0"
     kamaji_etcd           = "0.19.0"
+    kamaji_image          = "26.12.3-edge@sha256:0000000000000000000000000000000000000000000000000000000000000000"
     occm_image            = "v1.36.0"
     cinder_csi            = "2.36.5"
     cinder_csi_image      = "v1.36.0"
