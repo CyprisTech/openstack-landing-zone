@@ -65,7 +65,7 @@ A cluster whose control plane is hosted in the shared cluster ([ADR-0022](../adr
 
 ## Delete a cluster
 
-For either cluster: `S=stacks/tenants/kubernetes` (the published cluster) or `S=stacks/shared/kubernetes` (the shared cluster), with its kubeconfig. The bootstrap instance deletes the cluster: set `bootstrap = true` in the stack and apply if it was removed.
+For either cluster: `S=stacks/tenants/kubernetes` (the published cluster) or `S=stacks/shared/kubernetes` (the shared cluster), with its kubeconfig. The bootstrap instance deletes the cluster: set `bootstrap = true` in the stack and apply if it was removed. A shared cluster that still hosts control planes is not deleted: `delete-cluster.sh` stops, delete the [hosted clusters](#hosted-clusters) first.
 
 ```bash
 # 1. The bootstrap instance must be admitted on the API again: after the move, the cluster

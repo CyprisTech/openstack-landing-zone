@@ -34,6 +34,15 @@ fi
 # while the cloud controller manager still runs.
 # Before a move, the workload API may be unreachable: the cloud controller's load balancers are
 # then removed with the cluster's network objects by Cluster API, or left for the operator.
+# Hosted control planes (ADR-0022): the cluster must host none any more, or their control planes
+# and datastores would go with it (delete them first: docs/guides/kubernetes-lifecycle.md).
+if [[ -z "$not_moved" ]] && kubectl --kubeconfig "$workload" --request-timeout=15s get --raw /healthz >/dev/null 2>&1; then
+  hosted=$(kubectl --kubeconfig "$workload" get clusters.cluster.x-k8s.io -A --no-headers 2>/dev/null | awk '$1 ~ /^hosted-/ {print $2}')
+  if [[ -n "$hosted" ]]; then
+    echo "The cluster still hosts control planes ($(echo $hosted)): delete them first." >&2
+    exit 1
+  fi
+fi
 if kubectl --kubeconfig "$workload" --request-timeout=15s get --raw /healthz >/dev/null 2>&1; then
   kubectl --kubeconfig "$workload" delete service -A --field-selector spec.type=LoadBalancer --wait=true
   # The volumes of the persistent volume claims belong to Cinder CSI: deleted the same way, or they
@@ -78,6 +87,15 @@ if [[ -z "$not_moved" ]]; then
   export CLUSTER_TOPOLOGY=true
   kubectl get namespace capo-system >/dev/null 2>&1 || clusterctl init --core cluster-api:${versions.cluster_api} --bootstrap kubeadm:${versions.cluster_api} \
     --control-plane kubeadm:${versions.cluster_api} --infrastructure openstack:${versions.capo} --addon helm:${versions.caaph} --wait-providers
+  # clusterctl move wants every provider of the cluster in kind: the Kamaji control plane provider
+  # too, at its version, when the cluster hosted control planes once (ADR-0022), whatever the stack
+  # declares now.
+  kamaji=$(kubectl --kubeconfig "$workload" get providers -A -o jsonpath='{range .items[?(@.metadata.name=="control-plane-kamaji")]}{.version}{end}' 2>/dev/null || true)
+  if [[ -n "$kamaji" ]] && ! kubectl get namespace kamaji-system >/dev/null 2>&1; then
+    printf 'providers:\n- name: kamaji\n  url: https://github.com/clastix/cluster-api-control-plane-provider-kamaji/releases/%s/control-plane-components.yaml\n  type: ControlPlaneProvider\n' \
+      "$kamaji" > clusterctl-kamaji.yaml
+    clusterctl init --config clusterctl-kamaji.yaml --control-plane "kamaji:$kamaji" --wait-providers
+  fi
   clusterctl move -n platform --kubeconfig "$workload" --to-kubeconfig "$KUBECONFIG"
 fi
 

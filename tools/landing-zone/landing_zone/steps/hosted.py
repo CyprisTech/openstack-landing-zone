@@ -9,6 +9,8 @@ administration source (ADR-0022, D9)."""
 import base64
 import os
 import socket
+import subprocess
+import threading
 import time
 
 from ..checks import kubeconfig, record
@@ -63,27 +65,6 @@ metadata:
   ports:
   - port: 80
 {ranges}"""
-
-# Requests to the API from inside the hosted cluster, through its entry (the path of its workers):
-# one line per request, its time and HTTP code.
-POLLER = """\
-apiVersion: v1
-kind: Pod
-metadata:
-  name: api-poller
-  namespace: default
-spec:
-  containers:
-  - name: poll
-    image: curlimages/curl:8.11.1
-    command:
-    - sh
-    - -c
-    - >-
-      while true; do echo $(date +%s) $(curl -sk -o /dev/null -w '%{{http_code}}' --max-time 5
-      https://kubernetes.default.svc/readyz); sleep {interval}; done
-"""
-
 
 def hosted_members(ctx):
     """The tenants of the scenario whose control plane is hosted, with a project in the configuration."""
@@ -345,34 +326,47 @@ def hosted_check(ctx, report):
         raise StepFailed("hosted control planes: " + "; ".join(failures))
 
 
-class Poller(Requests):
-    """The requests of the api-poller pod of a hosted cluster, read back from its log."""
+class ApiLoad(Requests):
+    """Requests to a hosted cluster's API at its entry (/readyz), from the campaign host, one every
+    `interval` seconds until stopped: the path of its workers, through the entry's load balancer to
+    the control plane's pods. The longest wait between two answers bounds any interruption."""
 
     label = "hosted API"
 
-    def read(self, log, began, ended):
-        self._started, self._stopped = began, ended
-        last = None
-        for line in log.splitlines():
-            parts = line.split()
-            if len(parts) != 2 or not parts[0].isdigit():
-                continue
-            at = int(parts[0])
-            if parts[1] == "200":
-                if last is not None:
-                    self.longest_wait = max(self.longest_wait or 0.0, at - last)
-                last = at
-                self.ok += 1
+    def __init__(self, ctx, kubeconfig, interval):
+        self.ctx, self.kubeconfig, self.interval = ctx, str(kubeconfig), interval
+        self.ok = self.failed = 0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self):
+        if not self.ctx.runner.dry_run:
+            self.started()
+            self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+        if self._thread.is_alive():
+            self._thread.join()
+        self.stopped()
+
+    def _run(self):
+        while not self._stop.is_set():
+            began = time.monotonic()
+            done = subprocess.run(["kubectl", "--kubeconfig", self.kubeconfig, "get", "--raw", "/readyz", "--request-timeout=5s"],
+                                  capture_output=True)  # fmt: skip
+            if done.returncode == 0:
+                self.answered()
             else:
-                self.failed += 1
-                self.failures = (*self.failures, (time.strftime("%H:%M:%S", time.gmtime(at)), 5.0))
+                self.missed(time.monotonic() - began)
+            time.sleep(self.interval)
 
 
 @step("hosted-upgrade", guide=GUIDES)
 def hosted_upgrade(ctx, report):
     """The first hosted cluster to the next minor version (settings upgrade.version, upgrade.image),
-    as the guide says: the version and its image in the shared cluster's stack, apply, update. The API
-    answers its workers during it (requests from a pod, through the entry)."""
+    as the guide says: the version and its image in the shared cluster's stack, apply, update. Its API
+    is requested at its entry during it, as its workers reach it."""
     if skipped(ctx, report):
         return
     member = hosted_members(ctx)[0]
@@ -382,25 +376,24 @@ def hosted_upgrade(ctx, report):
     image = settings.get("image") or ctx.setting("upgrade.image")
     interval = float(settings.get("interval", 0.5))
     with api(ctx, 0, member) as k:
-        k("-n", "default", "delete", "pod", "api-poller", "--ignore-not-found", "--wait=true", check=False)
-        k.apply(POLLER.format(interval=interval))
-        k("wait", "-n", "default", "--for=condition=Ready", "pod/api-poller", "--timeout=120s")
+        load = ApiLoad(ctx, k.kubeconfig, interval)
+    ctx.runner.echo(f"# Requests to the API of {name} at its entry, one every {interval:g} s, during the upgrade")
+    load.start()
     began = time.monotonic()
-    member["hosted"] = dict(member["hosted"], kubernetes_version=version, node_image=image)
-    STEPS[f"service-{SHARED}"](ctx, report)
-    STEPS[f"cluster-{SHARED}"](ctx, report)
-    wait_nodes(ctx, 0, member, version=version, minutes=60)
-    ended = time.monotonic()
-    poller = Poller()
+    try:
+        member["hosted"] = dict(member["hosted"], kubernetes_version=version, node_image=image)
+        STEPS[f"service-{SHARED}"](ctx, report)
+        STEPS[f"cluster-{SHARED}"](ctx, report)
+        wait_nodes(ctx, 0, member, version=version, minutes=60)
+    finally:
+        load.stop()
+    minutes = round((time.monotonic() - began) / 60)
     with api(ctx, 0, member) as k:
-        log = k.out("-n", "default", "logs", "api-poller", check=False)
-        k("-n", "default", "delete", "pod", "api-poller", "--wait=false", check=False)
         k.show("get", "nodes")
-    poller.read(log, began, ended)
-    record(ctx, [f"{name} upgraded to {version} in {round((ended - began) / 60)} min; API from its workers: {poller.summary()}"])
-    if poller.failure_times():
-        record(ctx, [poller.failure_times()])
-    report.measures["hosted upgrade"] = poller.summary()
+    record(ctx, [f"{name} upgraded to {version} in {minutes} min; its API at its entry: {load.summary()}"])
+    if load.failure_times():
+        record(ctx, [load.failure_times()])
+    report.measures["hosted upgrade"] = load.summary()
 
 
 @step("hosted-down", guide=GUIDES)
