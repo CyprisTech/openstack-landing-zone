@@ -55,6 +55,23 @@ The isolation matrix of the earlier designs had 44 to 46 rows; the counts are no
 
 Private cloud, OpenStack 2025.1 deployed with OpenStack-Ansible (Nova, Neutron with OVN, Cinder, Glance, Octavia amphora, Designate). Project-scoped application credentials with the `member` and `load-balancer_member` roles. OpenTofu 1.13.2, provider `terraform-provider-openstack/openstack` 3.4.0. Block storage: Cinder with LVM, a volume from an image being a full copy of it; the durations of the steps that create or replace Kubernetes machines depend on it ([sizing](../reference/sizing-and-limits.md#sizing)). Module `terraform-openstack-tenant`: v0.1.6 for the current state (its code before publication, the same as the tag); v0.1.5 for the campaigns of 2026-11-14 and 2026-11-15; v0.1.1 to v0.1.3, or unreleased commits, in the history, as each section states.
 
+## Detailed results: hosted control planes (2026-12-18, experimental)
+
+The scene of the hosted control planes ([ADR-0022](../adr/0022-hosted-control-planes.md), `lz campaign private-cloud hosted-cp`, [test procedure](../maintainers/test-procedure.md#hosted-control-planes-optional-scene)), from empty projects to the leftover check, in both plane modes: the shared cluster, then two Kubernetes tenants whose control planes it hosts (Kamaji 26.12.3-edge, its Cluster API provider v0.22.0), `hosted-a` with two workers and `hosted-b` with one, in their own projects. Not yet part of a release campaign.
+
+| What is checked | Operator planes (gateway) | Hub planes (interface) |
+|---|---|---|
+| Two hosted clusters created: tenants' stacks (network only), shared cluster's stack, `update-cluster.sh` with each tenant's credential, until the workers are Ready | ✅ 6 min | ✅ 9 min |
+| No OpenStack credential in the hosted clusters | ✅ | ✅ |
+| A volume made by the Cinder CSI controller that runs in the shared cluster, bound and mounted | ✅ | ✅ |
+| An internal load balancer made by the cloud controller that runs in the shared cluster; a public one refused by the admission policy | ✅ | ✅ |
+| Isolation: each hosted cluster reaches its own control plane (6443, 8132), not the other's nor the datastores; the administrators reach both APIs | ✅ 22/22 | ✅ 22/22 |
+| Upgrade of `hosted-a` from 1.35.10 to 1.36.5, its API requested at its entry during it (every 0.2 s) | ✅ 4 min; 1 001 requests, 0 failed, longest wait 0.6 s | ✅ 4 min; 1 052 requests, 0 failed, longest wait 2.0 s |
+| Each hosted cluster in its declared datastore; `hosted-b` in a dedicated one, Kamaji's exclusive DataStore (2026-12-18, interface) | not run | ✅ |
+| Hosted clusters deleted, tenants' stacks destroyed, the shared cluster deleted, teardown | ✅ no leftover | ✅ no leftover |
+
+A third run (interface, with the check of the datastores) passed 28 checks out of 28 and the upgrade with 988 requests, none failed, the longest wait 0.4 s. The first run met four defects, fixed before these results: the sequence without the ACME authority the shared cluster reads, a port-forward that broke during the probes (replaced by the administration path, D9), a probe of the upgrade on a worker the upgrade replaced, and the deletion of a shared cluster whose Kamaji provider was not in the kind cluster of the move.
+
 ## Detailed results: egress declared on the Kubernetes stacks (2026-11-27)
 
 `egress` became a required input of `tenants/kubernetes` and `shared/kubernetes`, `"router"` only: it changes no resource. A short run on eb52f68, operator planes (gateway), from empty projects: the foundation, the shared cluster created with `egress = "router"` (17 min), its acceptance (HTTPS 6/6, isolation 88/88) and its deletion; the 10 stacks the run applied planned no change; the step `plans` also planned the published cluster's stack, which the run never applied, and stopped on it (a defect of the campaign tool, which should plan the applied stacks only); the teardown removed them all, no leftover. The release campaign above ran the same code before the input existed.
