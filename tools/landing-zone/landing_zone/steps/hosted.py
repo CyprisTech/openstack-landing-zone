@@ -8,7 +8,6 @@ Service in the shared cluster: its entry admits its tenant alone."""
 
 import base64
 import os
-import re
 import subprocess
 import time
 from urllib.parse import urlparse
@@ -93,7 +92,23 @@ def hosted_members(ctx):
     return [m for m in ctx.scenario.members.get("tenants", []) if m.get("control_plane") == "hosted" and clouds.get(m["name"])]
 
 
+def settle(ctx):
+    """The campaign's settings [hosted] (version, image, flavor of the test cloud) on the hosted
+    members of the scenario, as a deployment's configuration declares them (hosted): lz deploys
+    them with the same code. Done once; step hosted-upgrade changes the version there."""
+    settings = ctx.config.get("hosted", {})
+    for member in hosted_members(ctx):
+        if member.get("_settled"):
+            continue
+        cluster = dict(member.get("hosted", {}))
+        cluster.update({k: settings[k] for k in ("kubernetes_version", "node_image") if k in settings})
+        if "flavor" in settings:
+            cluster["workers"] = dict(cluster.get("workers", {}), flavor=settings["flavor"])
+        member["hosted"], member["_settled"] = cluster, True
+
+
 def skipped(ctx, report):
+    settle(ctx)
     if hosted_members(ctx):
         return False
     ctx.runner.echo("no clouds entry for the hosted tenants: the scene of the hosted control planes is not run")
@@ -202,6 +217,53 @@ def hosted_up(ctx, report):
     report.measures["hosted create"] = f"{minutes} min"
 
 
+def datastore_addresses(ctx):
+    """The addresses of the members of every datastore: the endpoints of the Service of each
+    DataStore object of Kamaji (the stack names it datastore-<name>, in kamaji-system)."""
+    k = shared(ctx)
+    addresses = []
+    for name in k.out("get", "datastores.kamaji.clastix.io", "-o", "jsonpath={.items[*].metadata.name}").split():
+        found = k.out("-n", "kamaji-system", "get", "endpointslices", "-l", f"kubernetes.io/service-name=datastore-{name}",
+                      "-o", "jsonpath={.items[*].endpoints[*].addresses[*]}").split()  # fmt: skip
+        if not found and not ctx.runner.dry_run:
+            raise StepFailed(f"datastore {name}: no endpoint (Service datastore-{name} in kamaji-system)")
+        addresses += found
+    return sorted(set(addresses))
+
+
+CREDENTIAL_KEYS = {"password", "application_credential_secret", "application-credential-secret", "token"}
+
+
+def credentials_in(secrets):
+    """The secrets of a cluster (kubectl get secrets -A -o json) that hold an OpenStack credential: a
+    cloud.conf with one in its [Global] section, or a clouds.yaml with one under clouds.<name>.auth."""
+    import configparser  # noqa: PLC0415
+
+    import yaml  # noqa: PLC0415 (installed with the openstack client)
+
+    found = []
+    for item in secrets.get("items", []):
+        where = f"{item['metadata']['namespace']}/{item['metadata']['name']}"
+        for key, value in (item.get("data") or {}).items():
+            text = base64.b64decode(value).decode(errors="replace")
+            if key.endswith(".conf") or text.lstrip().startswith("[Global]"):
+                parser = configparser.ConfigParser(strict=False, interpolation=None)
+                try:
+                    parser.read_string(text)
+                except configparser.Error:
+                    continue
+                if parser.has_section("Global") and CREDENTIAL_KEYS & set(parser["Global"]):
+                    found.append(f"{where} ({key})")
+            elif key.endswith((".yaml", ".yml")):
+                try:
+                    clouds = (yaml.safe_load(text) or {}).get("clouds", {})
+                except (yaml.YAMLError, AttributeError):
+                    continue
+                if any(CREDENTIAL_KEYS & set((cloud or {}).get("auth", {})) for cloud in clouds.values()):
+                    found.append(f"{where} ({key})")
+    return found
+
+
 def probe(k, target, port):
     """TCP probe from the probe pod of a hosted cluster."""
     r = k("-n", "default", "exec", "isolation-probe", "--", "sh", "-c",
@@ -220,19 +282,14 @@ def hosted_check(ctx, report):
     endpoints = ctx.value(SHARED, "hosted_control_planes")
     if not isinstance(endpoints, dict):  # a placeholder in a dry run
         endpoints = {m["name"]: f"<{m['name']}.endpoint>" for m in hosted_members(ctx)}
-    pods = shared(ctx).out("-n", "kamaji-system", "get", "pods", "-o",
-                           "jsonpath={range .items[*]}{.metadata.name}={.status.podIP} {end}").split()  # fmt: skip
-    datastores = [ip for name, _, ip in (p.partition("=") for p in pods) if name.startswith("datastore-") and ip]
+    datastores = datastore_addresses(ctx)
     failures, lines = [], []
     for index, member in enumerate(hosted_members(ctx)):
         name = member["name"]
         with api(ctx, index, member) as k:
             ctx.runner.echo(f"# {name}: no OpenStack credential in the cluster")
-            secrets = k.out("get", "secrets", "-A", "-o", "jsonpath={range .items[*]}{.data}{\"\\n\"}{end}")
-            decoded = " ".join(base64.b64decode(v).decode(errors="replace") for line in secrets.splitlines()
-                               for v in re.findall(r'"[^"]+":"([A-Za-z0-9+/=]+)"', line))  # fmt: skip
-            found = [w for w in ("application-credential-secret", "application_credential_secret", "password=") if w in decoded]
-            lines.append(f"{name}: OpenStack credential in the cluster: {'yes ' + ', '.join(found) if found else 'none'}")
+            found = credentials_in(k.json("get", "secrets", "-A"))
+            lines.append(f"{name}: OpenStack credential in the cluster: {', '.join(found) if found else 'none'}")
             if found:
                 failures.append(f"{name}: an OpenStack credential is in the cluster")
 
@@ -332,7 +389,7 @@ def hosted_upgrade(ctx, report):
         k.apply(POLLER.format(interval=interval))
         k("wait", "-n", "default", "--for=condition=Ready", "pod/api-poller", "--timeout=120s")
     began = time.monotonic()
-    ctx.config.setdefault("hosted", {}).setdefault("clusters", {})[name] = {"kubernetes_version": version, "node_image": image}
+    member["hosted"] = dict(member["hosted"], kubernetes_version=version, node_image=image)
     STEPS[f"service-{SHARED}"](ctx, report)
     STEPS[f"cluster-{SHARED}"](ctx, report)
     wait_nodes(ctx, 0, member, version=version, minutes=60)

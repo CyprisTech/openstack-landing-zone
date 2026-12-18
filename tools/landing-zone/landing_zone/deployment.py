@@ -421,7 +421,6 @@ def hosted_clusters(ctx, service, config):
     network, subnet, range and sources (output hosted of the tenant's stack) and the cluster the
     configuration declares (hosted). None when it hosts no cluster."""
     clusters = {}
-    settings = ctx.config.get("hosted", {})  # a campaign: the version, image and flavor of the test cloud
     for tenant in hosted_tenants(config, service["name"]):
         name = tenant["name"]
         if tenant.get("optional") and not ctx.config.get("clouds", {}).get(name):
@@ -432,11 +431,7 @@ def hosted_clusters(ctx, service, config):
         network = ctx.value(name, "hosted")
         if not isinstance(network, dict):  # a placeholder in a dry run
             network = {k: f"<{name}.hosted.{k}>" for k in ("network", "subnet", "cidr")} | {"sources": [network]}
-        cluster = dict(tenant.get("hosted", {})) | {k: settings[k] for k in ("kubernetes_version", "node_image") if k in settings}
-        if "flavor" in settings:
-            cluster["workers"] = dict(cluster.get("workers", {}), flavor=settings["flavor"])
-        cluster |= settings.get("clusters", {}).get(name, {})  # a version changed by the campaign (step hosted-upgrade)
-        clusters[name] = cluster | network
+        clusters[name] = dict(tenant.get("hosted", {})) | network
     if not clusters:
         return None
     return {"datastores": service.get("datastores", {"default": {}}), "clusters": clusters}
