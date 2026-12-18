@@ -56,6 +56,9 @@ TARGETS = {
 MANIFESTS = {
     "hosted": ("stacks/shared/kubernetes", "hosted.tftest.hcl", "",
                {n: f'module.cluster.manifests["{n}"]' for n in ("hosted-datastores.yaml", "hosted-cluster-web.yaml")}),
+    # A dedicated datastore, its own DataStore (exclusive).
+    "datastores": ("modules/hosted-control-plane", "render.tftest.hcl", "",
+                   {"hosted-datastores.yaml": 'output.manifests["hosted-datastores.yaml"]'}),
 }
 
 

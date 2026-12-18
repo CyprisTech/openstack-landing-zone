@@ -349,8 +349,9 @@ variable "hosted_control_planes" {
     Control planes of Kubernetes tenants hosted in this cluster (ADR-0022): Kamaji runs them as
     pods here, their workers run in the tenants' projects. null: none, nothing changes.
     - datastores: the etcd datastores of Kamaji, keyed by name (replicas, size of each member's
-      volume); each hosted cluster names one. A shared datastore isolates its tenants by an etcd
-      user each; a dedicated one isolates their load, failures and restores.
+      volume, dedicated); each hosted cluster names one. A shared datastore isolates its tenants
+      by an etcd user each; a dedicated one (one cluster only, Kamaji's exclusive DataStore)
+      isolates their load, failures and restores, and lets the control plane compact etcd.
     - clusters: the hosted clusters, keyed by name (their namespace here is hosted-<name>):
       - sources: the tenant's address as this cluster sees it (its router on the internal services
         plane with NAT, its range without): the only source of the cluster's entry, required.
@@ -367,8 +368,9 @@ variable "hosted_control_planes" {
   EOT
   type = object({
     datastores = optional(map(object({
-      replicas = optional(number, 3)
-      size     = optional(string, "8Gi")
+      replicas  = optional(number, 3)
+      size      = optional(string, "8Gi")
+      dedicated = optional(bool, false)
     })), { default = {} })
     clusters = map(object({
       sources            = list(string)

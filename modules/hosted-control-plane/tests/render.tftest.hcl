@@ -19,7 +19,7 @@ variables {
   addons_label = "platform.example.org/addons"
   datastores = {
     default = {}
-    gold    = { replicas = 3, size = "16Gi" }
+    gold    = { replicas = 3, size = "16Gi", dedicated = true }
   }
   clusters = {
     web = {
@@ -108,6 +108,39 @@ run "storage_and_load_balancers_without_the_credential_in_the_cluster" {
     condition     = strcontains(output.manifests["hosted-cluster-web.yaml"], "kind: ClusterResourceSet") && strcontains(output.manifests["hosted-cluster-web.yaml"], "cidr('10.21.0.0/24')") && strcontains(output.manifests["hosted-cluster-web.yaml"], "volumeBindingMode: WaitForFirstConsumer")
     error_message = "The cluster gets its default storage class and the admission policy of its load balancers, within its subnet."
   }
+}
+
+run "a_dedicated_datastore_is_exclusive" {
+  command = plan
+
+  assert {
+    condition     = strcontains(output.manifests["hosted-datastores.yaml"], "exclusive: true") && strcontains(output.manifests["hosted-datastores.yaml"], "datastore-gold-2.datastore-gold.kamaji-system.svc.cluster.local:2379")
+    error_message = "A dedicated datastore gets its own DataStore, exclusive, at the endpoints of its members."
+  }
+
+  assert {
+    condition     = length(regexall("enabled: false", output.manifests["hosted-datastores.yaml"])) == 1 && length(regexall("kind: DataStore", output.manifests["hosted-datastores.yaml"])) == 1
+    error_message = "The chart writes the DataStore of the shared datastore only."
+  }
+}
+
+run "rejects_a_dedicated_datastore_for_two_clusters" {
+  command = plan
+
+  variables {
+    clusters = {
+      one = {
+        address            = "192.0.2.76", network = "n", subnet = "s", cidr = "10.23.0.0/24", zones = ["az1"], datastore = "gold",
+        kubernetes_version = "v1.36.5", node_image = "i", workers = { count = 1, flavor = "f" }
+      }
+      two = {
+        address            = "192.0.2.77", network = "n", subnet = "s", cidr = "10.23.1.0/24", zones = ["az1"], datastore = "gold",
+        kubernetes_version = "v1.36.5", node_image = "i", workers = { count = 1, flavor = "f" }
+      }
+    }
+  }
+
+  expect_failures = [terraform_data.datastores]
 }
 
 run "rejects_an_unknown_datastore" {

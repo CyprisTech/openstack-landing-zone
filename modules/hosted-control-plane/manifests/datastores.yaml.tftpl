@@ -1,5 +1,7 @@
 # The etcd datastores of Kamaji (ADR-0022, D6), installed in the shared cluster with its own
-# add-ons; each chart also creates the DataStore that the hosted control planes name.
+# add-ons. The chart creates the DataStore of a shared datastore; a dedicated one gets its DataStore
+# below, exclusive (the chart has no such value): Kamaji then lets its single control plane compact
+# etcd, which a shared datastore leaves to etcd itself.
 %{ for name, d in datastores ~}
 ---
 apiVersion: addons.cluster.x-k8s.io/v1alpha1
@@ -26,6 +28,32 @@ spec:
     persistentVolumeClaim:
       size: ${d.size}
     datastore:
-      enabled: true
+      enabled: ${!d.dedicated}
       name: ${name}
+%{ if d.dedicated ~}
+---
+# The DataStore the chart would write, with its endpoints and certificates, exclusive.
+apiVersion: kamaji.clastix.io/v1alpha1
+kind: DataStore
+metadata:
+  name: ${name}
+spec:
+  driver: etcd
+  exclusive: true
+  endpoints:
+%{ for i in range(d.replicas) ~}
+  - datastore-${name}-${i}.datastore-${name}.kamaji-system.svc.cluster.local:2379
+%{ endfor ~}
+  tlsConfig:
+    certificateAuthority:
+      certificate:
+        secretReference: {keyPath: ca.crt, name: datastore-${name}-certs, namespace: kamaji-system}
+      privateKey:
+        secretReference: {keyPath: ca.key, name: datastore-${name}-certs, namespace: kamaji-system}
+    clientCertificate:
+      certificate:
+        secretReference: {keyPath: tls.crt, name: datastore-${name}-root-client-certs, namespace: kamaji-system}
+      privateKey:
+        secretReference: {keyPath: tls.key, name: datastore-${name}-root-client-certs, namespace: kamaji-system}
+%{ endif ~}
 %{ endfor ~}

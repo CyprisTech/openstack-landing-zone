@@ -5,7 +5,7 @@
 
 The schemas of the custom resources come from the CRDs of the versions the cluster module pins
 (Cluster API, its kubeadm providers, Cluster API OpenStack, the add-on provider Helm, the Kamaji
-control plane provider), downloaded from their releases; an unknown field fails, as in the API
+control plane provider, the DataStore of Kamaji), downloaded from their releases; an unknown field fails, as in the API
 server. The kinds of Kubernetes itself use kubeconform's default schemas. A ConfigMap that carries
 manifests (data keys ending in .yaml) has them validated too. Needs PyYAML and kubeconform.
 """
@@ -30,6 +30,7 @@ COMPONENTS = {
     "caaph": ["https://github.com/kubernetes-sigs/cluster-api-addon-provider-helm/releases/download/{v}/addon-components.yaml"],
     "kamaji_provider": [
         "https://github.com/clastix/cluster-api-control-plane-provider-kamaji/releases/download/{v}/control-plane-components.yaml"],
+    "kamaji": ["https://raw.githubusercontent.com/clastix/kamaji/{v}/charts/kamaji/crds/kamaji.clastix.io_datastores.yaml"],
 }  # fmt: skip
 
 

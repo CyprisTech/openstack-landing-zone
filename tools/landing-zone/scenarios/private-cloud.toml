@@ -148,7 +148,7 @@ planes        = { internal = "tenant" }
 values        = { egress = "router" }
 control_plane = "hosted"
 hosted_by     = "shared"
-hosted        = { workers = { count = 1 } }
+hosted        = { workers = { count = 1 }, datastore = "hosted-b" }   # its own datastore (dedicated, exclusive)
 
 [[shared-services]]
 name      = "internal-service"      # a shared service on virtual machines, the one the published cluster consumes
@@ -166,4 +166,5 @@ cidr       = "10.36.0.0/24"
 planes     = { internal = "shared", observability = "tenant" }
 consumers  = ["web"]
 demo       = true                   # the demonstrated services (stacks/shared/kubernetes/demo)
+datastores = { default = {}, hosted-b = { dedicated = true, replicas = 1 } }  # of the hosted control planes (sequence hosted)
 values     = { egress = "router" }

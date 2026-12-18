@@ -55,5 +55,9 @@ resource "terraform_data" "datastores" {
       condition     = alltrue([for c in var.clusters : contains(keys(var.datastores), c.datastore)])
       error_message = "Each hosted cluster's datastore must be a key of hosted_control_planes.datastores."
     }
+    precondition {
+      condition     = alltrue([for n, d in var.datastores : !d.dedicated || length([for c in var.clusters : c if c.datastore == n]) <= 1])
+      error_message = "A dedicated datastore serves one hosted cluster only."
+    }
   }
 }

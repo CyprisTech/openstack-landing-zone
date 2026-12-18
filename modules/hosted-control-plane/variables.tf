@@ -35,10 +35,14 @@ variable "datastores" {
     load, their failures and their restores, at the price of its own members.
     - replicas: etcd members (3 keeps a quorum when one is lost).
     - size: size of each member's volume.
+    - dedicated: serves one cluster only (Kamaji's exclusive DataStore): that control plane compacts
+      etcd itself. A shared datastore leaves compaction to etcd: since Kubernetes 1.34, the
+      continuation tokens of paginated lists then never expire.
   EOT
   type = map(object({
-    replicas = optional(number, 3)
-    size     = optional(string, "8Gi")
+    replicas  = optional(number, 3)
+    size      = optional(string, "8Gi")
+    dedicated = optional(bool, false)
   }))
 }
 
