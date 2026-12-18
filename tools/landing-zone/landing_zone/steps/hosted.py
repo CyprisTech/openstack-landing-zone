@@ -66,6 +66,7 @@ metadata:
   - port: 80
 {ranges}"""
 
+
 def hosted_members(ctx):
     """The tenants of the scenario whose control plane is hosted, with a project in the configuration."""
     clouds = ctx.config.get("clouds", {})
@@ -88,6 +89,7 @@ def settle(ctx):
 
 
 def skipped(ctx, report):
+    """Whether the scene does not run (no project for a hosted tenant): said once, in the report."""
     settle(ctx)
     if hosted_members(ctx):
         return False
@@ -97,10 +99,12 @@ def skipped(ctx, report):
 
 
 def shared(ctx):
+    """kubectl on the shared cluster, which runs the hosted control planes."""
     return Kubectl(ctx, kubeconfig(ctx, SHARED))
 
 
 def deployed(ctx):
+    """The hosted members whose stack holds resources (all of them in a dry run)."""
     return [m for m in hosted_members(ctx) if ctx.runner.dry_run or ctx.tofu.deployed(ctx.stack(m["name"]))]
 
 
@@ -131,6 +135,7 @@ class HostedAPI:
 
 
 def api(ctx, index, member):
+    """The API of a hosted member, for a with block (HostedAPI)."""
     return HostedAPI(ctx, member["name"])
 
 
@@ -246,84 +251,119 @@ def probe(k, target, port):
     return out[-1] if out and out[-1] in ("open", "closed") else "error"
 
 
+class Results:
+    """The results of the checks of the hosted clusters: one line each, and the failed ones."""
+
+    def __init__(self, ctx):
+        self.dry_run = ctx.runner.dry_run
+        self.lines, self.failures = [], []
+
+    def add(self, label, expected, got):
+        """One check: what was expected and what came; a dry run expects nothing."""
+        self.lines.append(f"{label}: expected {expected}, got {got}")
+        if got != expected and not self.dry_run:
+            self.failures.append(f"{label}: {got}")
+
+
+def check_credentials(ctx, results, name, k):
+    """No OpenStack credential in the hosted cluster: the controllers that use it run in the
+    shared cluster (ADR-0022, D4, D5)."""
+    ctx.runner.echo(f"# {name}: no OpenStack credential in the cluster")
+    found = credentials_in(k.json("get", "secrets", "-A"))
+    results.add(f"{name}: OpenStack credential in the cluster", "none", ", ".join(found) or "none")
+
+
+def check_volume(ctx, results, name, k):
+    """A volume, made by the Cinder CSI controller that runs in the shared cluster, bound and
+    mounted by a pod of the hosted cluster; then removed."""
+    ctx.runner.echo(f"# {name}: a volume, made by the CSI controller in the shared cluster")
+    k.apply(VOLUME)
+    ready = k("-n", "default", "wait", "pod/hosted-check", "--for=condition=Ready", "--timeout=10m", check=False)
+    results.add(f"{name}: volume bound and mounted", "yes", "yes" if ready.returncode == 0 else "no")
+    k("-n", "default", "delete", "pod/hosted-check", "pvc/hosted-check", "--wait=true", "--timeout=5m", check=False)
+
+
+def check_load_balancers(ctx, results, name, k):
+    """An internal load balancer, made by the cloud controller that runs in the shared cluster,
+    with sources within the tenant's subnet; a public one refused by the admission policy of the
+    hosted cluster (load-balancer-entries)."""
+    ctx.runner.echo(f"# {name}: an internal load balancer, made by the cloud controller in the shared cluster")
+    cidr = str(ctx.value(name, "hosted", "cidr"))
+    internal = LOAD_BALANCER.format(
+        kind="internal",
+        annotations='  annotations:\n    service.beta.kubernetes.io/openstack-internal-load-balancer: "true"\n',
+        ranges=f'  loadBalancerSourceRanges: ["{cidr}"]\n',
+    )
+    k.apply(internal)
+    address = wait_for_address(ctx, k, "hosted-check-internal")
+    results.add(f"{name}: internal load balancer", "an address", "an address" if address else "none in 10 min")
+    k("-n", "default", "delete", "svc", "hosted-check-internal", "--wait=true", "--timeout=10m", check=False)
+
+    public = LOAD_BALANCER.format(kind="public", annotations="", ranges="")
+    applied = k("apply", "-f", "-", input=public, check=False, quiet=True)
+    refused = applied.returncode != 0 and "load-balancer-entries" in (applied.stderr or "")
+    results.add(f"{name}: public load balancer", "refused", "refused" if refused else "admitted")
+    if not refused and not ctx.runner.dry_run:
+        k("-n", "default", "delete", "svc", "hosted-check-public", check=False)
+
+
+def wait_for_address(ctx, k, service, minutes=10):
+    """The address Octavia gives a Service of type LoadBalancer, or "" after `minutes`."""
+    for _ in range(minutes * 6 if not ctx.runner.dry_run else 1):
+        jsonpath = "jsonpath={.status.loadBalancer.ingress[0].ip}"
+        address = k.out("-n", "default", "get", "svc", service, "-o", jsonpath, check=False)
+        if address:
+            return address
+        ctx.sleep(10)
+    return ""
+
+
+def check_isolation(ctx, results, name, k, endpoints, datastores):
+    """The administrators reach the hosted cluster's API from this host (D9). From a probe pod of
+    the hosted cluster: its own control plane is open (API and konnectivity), the other hosted
+    clusters' and the datastores are closed (D3, D7)."""
+    ctx.runner.echo(f"# {name}: isolation")
+    own = endpoints[name]
+    admin = local_probe(own, 6443) if not ctx.runner.dry_run else "open"
+    results.add(f"this host (administrator) -> {name} {own}:6443", "open", admin)
+
+    k("-n", "default", "delete", "pod", "isolation-probe", "--ignore-not-found", "--wait=true", check=False)
+    image = "--image=docker.io/library/busybox:1.37"
+    k("run", "isolation-probe", "-n", "default", image, "--restart=Never", "--command", "--", "sleep", "600")
+    k("wait", "-n", "default", "--for=condition=Ready", "pod/isolation-probe", "--timeout=120s")
+    targets = [(f"its control plane {own}", own, port, "open") for port in (6443, 8132)]
+    others = {other: address for other, address in endpoints.items() if other != name}
+    targets += [(f"control plane of {other} {address}", address, 6443, "closed") for other, address in others.items()]
+    targets += [(f"datastore {address}", address, 2379, "closed") for address in datastores]
+    for label, address, port, expected in targets:
+        got = probe(k, address, port) if not ctx.runner.dry_run else expected
+        results.add(f"{name} pod -> {label}:{port}", expected, got)
+    k("-n", "default", "delete", "pod", "isolation-probe", "--wait=false", check=False)
+
+
 @step("hosted-check", guide=GUIDES)
 def hosted_check(ctx, report):
-    """Each hosted cluster: no OpenStack credential in it, a volume and an internal load balancer made
-    by the controllers that run in the shared cluster, a public load balancer refused, and its
-    isolation: its own control plane reached, the other's and the datastores not."""
+    """Each hosted cluster, from this host as an administrator: no OpenStack credential in it, a
+    volume and an internal load balancer made by the controllers of the shared cluster, a public
+    load balancer refused, and its isolation."""
     if skipped(ctx, report):
         return
     endpoints = ctx.value(SHARED, "hosted_control_planes")
     if not isinstance(endpoints, dict):  # a placeholder in a dry run
         endpoints = {m["name"]: f"<{m['name']}.endpoint>" for m in hosted_members(ctx)}
     datastores = datastore_addresses(ctx)
-    failures, lines = [], []
+    results = Results(ctx)
     for index, member in enumerate(hosted_members(ctx)):
         name = member["name"]
         with api(ctx, index, member) as k:
-            ctx.runner.echo(f"# {name}: no OpenStack credential in the cluster")
-            found = credentials_in(k.json("get", "secrets", "-A"))
-            lines.append(f"{name}: OpenStack credential in the cluster: {', '.join(found) if found else 'none'}")
-            if found:
-                failures.append(f"{name}: an OpenStack credential is in the cluster")
-
-            ctx.runner.echo(f"# {name}: a volume, made by the CSI controller in the shared cluster")
-            k.apply(VOLUME)
-            ready = k("-n", "default", "wait", "pod/hosted-check", "--for=condition=Ready", "--timeout=10m", check=False)
-            lines.append(f"{name}: volume bound and mounted: {'yes' if ready.returncode == 0 else 'no'}")
-            if ready.returncode != 0:
-                failures.append(f"{name}: no volume")
-            k("-n", "default", "delete", "pod/hosted-check", "pvc/hosted-check", "--wait=true", "--timeout=5m", check=False)
-
-            ctx.runner.echo(f"# {name}: an internal load balancer, made by the cloud controller in the shared cluster")
-            cidr = str(ctx.value(name, "hosted", "cidr"))
-            internal = LOAD_BALANCER.format(
-                kind="internal",
-                annotations='  annotations:\n    service.beta.kubernetes.io/openstack-internal-load-balancer: "true"\n',
-                ranges=f"  loadBalancerSourceRanges: [\"{cidr}\"]\n")  # fmt: skip
-            k.apply(internal)
-            address = ""
-            for _ in range(60 if not ctx.runner.dry_run else 1):
-                address = k.out("-n", "default", "get", "svc", "hosted-check-internal", "-o",
-                                "jsonpath={.status.loadBalancer.ingress[0].ip}", check=False)  # fmt: skip
-                if address:
-                    break
-                ctx.sleep(10)
-            lines.append(f"{name}: internal load balancer: {address or 'no address in 10 min'}")
-            if not address and not ctx.runner.dry_run:
-                failures.append(f"{name}: no internal load balancer")
-            k("-n", "default", "delete", "svc", "hosted-check-internal", "--wait=true", "--timeout=10m", check=False)
-            public = LOAD_BALANCER.format(kind="public", annotations="", ranges="")
-            refused = k("apply", "-f", "-", input=public, check=False, quiet=True)
-            denied = refused.returncode != 0 and "load-balancer-entries" in (refused.stderr or "")
-            lines.append(f"{name}: public load balancer: {'refused' if denied else 'admitted'}")
-            if not denied and not ctx.runner.dry_run:
-                failures.append(f"{name}: a public load balancer was admitted")
-                k("-n", "default", "delete", "svc", "hosted-check-public", check=False)
-
-            ctx.runner.echo(f"# {name}: isolation")
-            k("-n", "default", "delete", "pod", "isolation-probe", "--ignore-not-found", "--wait=true", check=False)
-            k("run", "isolation-probe", "-n", "default", "--image=docker.io/library/busybox:1.37", "--restart=Never",
-              "--command", "--", "sleep", "600")  # fmt: skip
-            k("wait", "-n", "default", "--for=condition=Ready", "pod/isolation-probe", "--timeout=120s")
-            admin = local_probe(endpoints[name], 6443) if not ctx.runner.dry_run else "open"
-            lines.append(f"this host (administrator) -> {name} {endpoints[name]}:6443 expected open, got {admin}")
-            if admin != "open":
-                failures.append(f"administrator -> {name}:6443: {admin}")
-            rows = [(f"its control plane {endpoints[name]}", endpoints[name], port, "open") for port in (6443, 8132)]
-            rows += [(f"control plane of {other} {addr}", addr, 6443, "closed") for other, addr in dict(endpoints).items()
-                     if other != name]  # fmt: skip
-            rows += [(f"datastore {ip}", ip, 2379, "closed") for ip in datastores]
-            for label, target, port, expected in rows:
-                result = probe(k, target, port) if not ctx.runner.dry_run else expected
-                lines.append(f"{name} pod -> {label}:{port} expected {expected}, got {result}")
-                if result != expected:
-                    failures.append(f"{name} -> {label}:{port}: {result}")
-            k("-n", "default", "delete", "pod", "isolation-probe", "--wait=false", check=False)
-    record(ctx, lines)
-    report.measures["hosted check"] = f"{len(lines)} checks, {len(failures)} failed"
-    if failures:
-        raise StepFailed("hosted control planes: " + "; ".join(failures))
+            check_credentials(ctx, results, name, k)
+            check_volume(ctx, results, name, k)
+            check_load_balancers(ctx, results, name, k)
+            check_isolation(ctx, results, name, k, endpoints, datastores)
+    record(ctx, results.lines)
+    report.measures["hosted check"] = f"{len(results.lines)} checks, {len(results.failures)} failed"
+    if results.failures:
+        raise StepFailed("hosted control planes: " + "; ".join(results.failures))
 
 
 class ApiLoad(Requests):
