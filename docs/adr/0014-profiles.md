@@ -7,7 +7,7 @@
 
 ## Context
 
-The reference serves two situations that differ in the field:
+The landing zone serves two situations that differ in the field:
 
 | | Private cloud (the operator) | Public cloud (a customer) |
 |---|---|---|
@@ -23,9 +23,9 @@ The core does not differ: planes by role, the entry point, the isolation model, 
 
 ## Options considered
 
-1. **One reference, one campaign for every cloud.** The public cloud run either needs raised quotas and costs every scenario again, or is a subset nobody names.
+1. **One landing zone, one campaign for every cloud.** The public cloud run either needs raised quotas and costs every scenario again, or is a subset nobody names.
 2. **Two references, one per kind of cloud.** The core is duplicated and drifts; the message "the same model on every OpenStack cloud" is lost.
-3. **One reference, two named profiles, each with its documented inputs and its campaign** (chosen).
+3. **One landing zone, two named profiles, each with its documented inputs and its campaign** (chosen).
 
 ## Decision
 

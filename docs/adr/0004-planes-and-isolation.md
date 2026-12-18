@@ -7,7 +7,7 @@
 
 ## Context
 
-Tenants reach the shared services through **planes**, any number, each with its own purpose; in the reference scenario, publication, observability and internal services. In `v0.2.x` every plane is an external network of the cloud operator, joined by each tenant router through its gateway with source NAT. On a public cloud, a member of the projects cannot create external networks: the architecture could not be deployed there.
+Tenants reach the shared services through **planes**, any number, each with its own purpose; in the test scenario, publication, observability and internal services. In `v0.2.x` every plane is an external network of the cloud operator, joined by each tenant router through its gateway with source NAT. On a public cloud, a member of the projects cannot create external networks: the architecture could not be deployed there.
 
 OpenStack has no native peering or transit gateway between projects. With a member role, sharing a network by RBAC and static routes are the only means; with admin rights, address scopes route projects without translation. The closest published design is OVHcloud's hub-and-spoke landing zone (a transit network and a firewall at the hub, with static routes to each spoke).
 
@@ -50,7 +50,7 @@ Three cases follow:
 ### D3 — Addressing and MTU
 
 - **Ranges.** On an `interface` plane, the ranges of the attachments must not overlap each other or the planes; `shared/planes` checks it. On a `gateway` plane with NAT, tenant ranges may overlap. The ranges reserved by the operator and the aggregates of tenant ranges are part of the [planes contract](../reference/planes-contract.md).
-- **MTU.** Every network on a path is given an explicit MTU no larger than the smallest MTU of the path: the tenant networks take the planes' MTU minus the encapsulation of the cloud. OVN does not send "fragmentation needed" across routers, so a larger tenant MTU is a silent black hole (seen on the reference cloud: tenant networks at 1362 behind planes at 1382). The Kubernetes network plugin takes the cluster network MTU minus its own encapsulation (ADR-0002).
+- **MTU.** Every network on a path is given an explicit MTU no larger than the smallest MTU of the path: the tenant networks take the planes' MTU minus the encapsulation of the cloud. OVN does not send "fragmentation needed" across routers, so a larger tenant MTU is a silent black hole (seen on the test cloud: tenant networks at 1362 behind planes at 1382). The Kubernetes network plugin takes the cluster network MTU minus its own encapsulation (ADR-0002).
 
 ### D4 — Security model
 
@@ -72,5 +72,5 @@ Three cases follow:
 
 - One stack, `shared/planes`, holds all the variation between clouds; the other stacks are the same everywhere.
 - Adding a tenant on an `interface` plane: apply `shared/planes` (RBAC), the tenant's stack, then `shared/planes` again (route on the transit router). No shared service changes when the tenant's range is inside the aggregates.
-- Settled on the reference cloud (2026-10-31, one project per stack, both implemented cases, isolation test 45/45 each): a member can share a network by RBAC; a project cannot choose its address on a shared network it does not own; the plane's owner sees every port on it; OVN routes a packet back out of the interface it came in (transit router); Octavia members behind the shared plane work; MTU as in D3.
+- Settled on the test cloud (2026-10-31, one project per stack, both implemented cases, isolation test 45/45 each): a member can share a network by RBAC; a project cannot choose its address on a shared network it does not own; the plane's owner sees every port on it; OVN routes a packet back out of the interface it came in (transit router); Octavia members behind the shared plane work; MTU as in D3.
 - Still open, to check on a public cloud: the same policies, and the limits of projects and RBAC policies per customer of the provider.

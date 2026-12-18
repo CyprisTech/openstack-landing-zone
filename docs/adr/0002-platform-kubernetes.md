@@ -66,7 +66,7 @@ Day-two operations (upgrades, scaling, machine replacement) run against the work
 ### D4 — Networking inside the cluster
 
 - **Cilium** with VXLAN encapsulation and an **explicit MTU**: the cluster network MTU minus the encapsulation overhead (50 bytes for VXLAN). With the 1362-byte tenant MTU of the test cloud, pods use 1312.
-- Cilium enforces Kubernetes and Cilium network policies. This reference deploys none by default: isolation between tenants is enforced by the cloud (projects, routers, security groups, D8); policies inside the cluster are left to its users.
+- Cilium enforces Kubernetes and Cilium network policies. This landing zone deploys none by default: isolation between tenants is enforced by the cloud (projects, routers, security groups, D8); policies inside the cluster are left to its users.
 
 ### D5 — Exposure
 
@@ -91,7 +91,7 @@ A tenant joining the internal services plane gets addresses of its range through
 - **Accepted with one network:** the administration endpoints (bastion SSH, Kubernetes API) admit **specific operator addresses**, never the range of the network.
 - The stacks already take the two roles as separate inputs (`bastion.external_network` for the VM stacks, `admin_network` for the platform, and the `internal` plane), so moving from one network to two is a change of configuration.
 
-The reference test cloud has one network for both roles; the tests use restricted administration sources and prove the separation in the matrix.
+The landing zone test cloud has one network for both roles; the tests use restricted administration sources and prove the separation in the matrix.
 
 ### D7 — The internal services flow
 

@@ -9,13 +9,13 @@
 
 The stacks exchange their values through their outputs: a stack's inputs are written from the outputs of the others (`tofu output -json … | jq … > *.auto.tfvars.json`), in an order that the getting started gives, with steps outside Terraform in between (the update of a cluster, the publication of the domains). Seven stacks and some twenty such inputs: an adopter repeats by hand what the test campaign does by itself.
 
-The campaign (`tests/campaign`) already sequences the stacks, wires their outputs to the inputs of the others, updates the clusters with the scripts of the guides, publishes the domains, resumes after an interruption, tears down in waves and checks that nothing is left. It is the only tool of the repository that deploys the reference end to end, and it was presented as a tool for the maintainers.
+The campaign (`tests/campaign`) already sequences the stacks, wires their outputs to the inputs of the others, updates the clusters with the scripts of the guides, publishes the domains, resumes after an interruption, tears down in waves and checks that nothing is left. It is the only tool of the repository that deploys the landing zone end to end, and it was presented as a tool for the maintainers.
 
 ## Options considered
 
-1. **Keep the campaign a test tool**, and document the manual wiring. The adopter writes their own orchestration; the reference is tested end to end but cannot be deployed end to end without it.
+1. **Keep the campaign a test tool**, and document the manual wiring. The adopter writes their own orchestration; the landing zone is tested end to end but cannot be deployed end to end without it.
 2. **Terragrunt or Terramate** to drive the stacks. Both sequence Terraform stacks and pass values between them, but add a dependency to learn and install, and do not run the steps outside Terraform (cluster updates, domain publication, checks): scripts around them would remain.
-3. **A control plane** (Crossplane, operators of our own): continuous reconciliation of the whole landing zone. It turns the reference into a platform product, levels 1 and 3 that [ADR-0003](0003-scope-and-boundary.md) leaves out.
+3. **A control plane** (Crossplane, operators of our own): continuous reconciliation of the whole landing zone. It turns the landing zone into a platform product, levels 1 and 3 that [ADR-0003](0003-scope-and-boundary.md) leaves out.
 4. **The campaign becomes the deployment tool**, with the tests on top of it. The pattern of public landing zones such as Google Cloud Foundation Fabric's FAST, whose Terraform stages are chained by the files of their outputs.
 
 ## Decision
@@ -26,7 +26,7 @@ Option 4.
 
 `lz` (`tools/landing-zone/`, Python standard library, as the campaign today):
 
-- **try**: the reference with its fixtures (receiver, ACME authority, internal service, resolver) on test projects: the working example, in about an hour;
+- **try**: the landing zone with its fixtures (receiver, ACME authority, internal service, resolver) on test projects: the working example, in about an hour;
 - **deploy**: without fixtures; the adopter's receivers, certificate authority and internal services are given as inputs, with their own tenants;
 - **campaign**: try, plus every check, the loads and the recordings: the release campaign of the maintainers, and of an adopter who reproduces the evidence on their cloud.
 

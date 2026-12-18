@@ -7,7 +7,7 @@
 
 ## Context
 
-Monitoring is the first platform service to fit the boundary of [ADR-0003](0003-scope-and-boundary.md) (D4): the reference states the contract, the tools are the deployer's.
+Monitoring is the first platform service to fit the boundary of [ADR-0003](0003-scope-and-boundary.md) (D4): the landing zone states the contract, the tools are the deployer's.
 
 In `v0.2.x` the contract is pull: a central collector connects to every tenant, its addresses are admitted on every metrics port, each instance carries a floating IP and a DNS record on the observability plane, and the Kubernetes tenant's Prometheus is federated through a load balancer. Pull is how Prometheus works and stays the common practice inside one network or cluster. Across tenant boundaries, the common practice is the reverse: an agent next to the targets reads them locally and pushes to a central store (Prometheus remote write), which also removes every inbound monitoring flow into the tenants.
 
@@ -36,7 +36,7 @@ In `v0.2.x` the contract is pull: a central collector connects to every tenant, 
 
 ### D3 — Detecting a silent target
 
-A target that stops pushing is detected by the receiver (alert on missing series), as the `up` metric does with pull. The rules are the receiver's, outside the reference.
+A target that stops pushing is detected by the receiver (alert on missing series), as the `up` metric does with pull. The rules are the receiver's, outside the landing zone.
 
 ### D4 — Removed
 

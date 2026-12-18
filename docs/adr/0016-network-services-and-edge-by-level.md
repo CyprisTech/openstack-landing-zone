@@ -18,7 +18,7 @@ ADR-0003 puts the network services the tenants need in level 2: egress, DNS reso
 | Recursive DNS and time | provided by the cloud on a link-local address, reachable from every network | recursive DNS through Neutron's DHCP; no time service for tenants, but instances on KVM follow the hypervisor's clock (kvm-clock) |
 | Package mirrors, registry caches | run by platform or workload teams (pull-through caches, private repositories) | none |
 
-Three facts of the reference itself:
+Three facts of the landing zone itself:
 
 - Every stack writes resolvers in its subnet, given as inputs; the examples use public resolvers, which the `isolated` tenant, without egress, cannot reach.
 - Two stacks run virtual machines: `vm`, exposed and with an egress, and `isolated`, with neither; they differ only by these two properties.
@@ -27,11 +27,11 @@ Three facts of the reference itself:
 
 ## Options considered
 
-1. **Every network service in level 2** (the first design of v0.6): resolvers, time servers, package and image caches as shared services of the reference. It runs services the cloud or the platform teams usually provide, and makes the reference responsible for mirrors it cannot keep up to date for every distribution and registry.
+1. **Every network service in level 2** (the first design of v0.6): resolvers, time servers, package and image caches as shared services of the landing zone. It runs services the cloud or the platform teams usually provide, and makes the landing zone responsible for mirrors it cannot keep up to date for every distribution and registry.
 2. **Nothing in level 2**: tenants use what the cloud offers, egress included. It leaves the central concern of every landing zone, which tenant may go out, undecided.
 3. **By level** (chosen): the landing zone owns what the landing zones of the large providers own, requires of the cloud what an OpenStack cloud provides, and connects to the rest.
 
-For the records on a cloud without Designate, the maintainers set aside, for now, a write by RFC 2136 towards the organisation's DNS, and a relay of the reference serving the internal zone: an output the user publishes is enough, and either can come later, on demand.
+For the records on a cloud without Designate, the maintainers set aside, for now, a write by RFC 2136 towards the organisation's DNS, and a relay of the landing zone serving the internal zone: an output the user publishes is enough, and either can come later, on demand.
 
 For the routes of the entry point:
 
@@ -43,7 +43,7 @@ For the routes of the entry point:
 
 ### D1 — Egress and exposure are declared per tenant
 
-Each tenant declares its egress: `none`, `router` (its own router to an external network, as today) or `shared` (a shared egress of the landing zone that restricts and logs). With `none`, the tenant has no default route. Egress is the central concern of every landing zone; it stays in the reference.
+Each tenant declares its egress: `none`, `router` (its own router to an external network, as today) or `shared` (a shared egress of the landing zone that restricts and logs). With `none`, the tenant has no default route. Egress is the central concern of every landing zone; it stays in the landing zone.
 
 Each tenant also declares its exposure: `none`, `entry-point` or `public` ([ADR-0006](0006-exposure.md)). A tenant with neither exposure nor egress is a private tenant, as the landing zones of the large providers separate the workloads connected to the hub only from those exposed to the Internet, by policy rather than by kind of workload. The `isolated` tenant type of ADR-0003 D3 therefore becomes a configuration of the `vm` stack (`exposure = "none"`, `egress = "none"`), and its stack is removed. A tenant without egress gets its software from its image or from a package mirror (D4).
 
@@ -53,11 +53,11 @@ The naming of the landing zone (the zones and the names of the shared services) 
 
 ### D3 — Recursive DNS and time are requirements on the cloud
 
-The reference runs no resolver and no time server. A tenant's resolvers come from Neutron's DHCP (the operator's, set in Neutron's configuration), from the operator or the Internet through the tenant's egress, or from a resolver behind a plane the tenant joins: the operator's, the organisation's DNS, a platform team's service. A stack takes them as an input (`dns_nameservers`), empty to keep the DHCP's. The reference requires that they resolve the zones of the landing zone, and that the hypervisors keep time: instances on KVM follow them through kvm-clock. A workload that needs NTP-grade accuracy brings its own time servers. On a cloud with no resolver reachable without egress, and without a DNS of the organisation, a tenant without egress resolves no name: the planes contract states it.
+The landing zone runs no resolver and no time server. A tenant's resolvers come from Neutron's DHCP (the operator's, set in Neutron's configuration), from the operator or the Internet through the tenant's egress, or from a resolver behind a plane the tenant joins: the operator's, the organisation's DNS, a platform team's service. A stack takes them as an input (`dns_nameservers`), empty to keep the DHCP's. The landing zone requires that they resolve the zones of the landing zone, and that the hypervisors keep time: instances on KVM follow them through kvm-clock. A workload that needs NTP-grade accuracy brings its own time servers. On a cloud with no resolver reachable without egress, and without a DNS of the organisation, a tenant without egress resolves no name: the planes contract states it.
 
 ### D4 — Package mirrors and registry caches are integration points
 
-They are tools of the platform teams (level 3), as metrics, logs and backups ([ADR-0007](0007-monitoring.md)). The reference states where they connect (a project of shared services, a plane), how a tenant without egress reaches them and what a tenant stack configures (mirror and registry addresses); a test fixture may stand in for them.
+They are tools of the platform teams (level 3), as metrics, logs and backups ([ADR-0007](0007-monitoring.md)). The landing zone states where they connect (a project of shared services, a plane), how a tenant without egress reaches them and what a tenant stack configures (mirror and registry addresses); a test fixture may stand in for them.
 
 ### D5 — The routes are a reviewed input of the entry point
 

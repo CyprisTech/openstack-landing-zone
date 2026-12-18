@@ -1,14 +1,14 @@
 # Architecture decision records
 
-An architecture decision record (ADR) captures one significant design decision: its context, the decision itself and its consequences. A Proposed ADR is revised in place. Once Accepted and released, it is no longer edited: a later decision supersedes it with a new ADR.
+An architecture decision record (ADR) captures one significant design decision: its context, the decision itself and its consequences. A Proposed ADR is revised in place. Until `v1.0`, an Accepted ADR is kept current, so that it never contradicts what is delivered: names, terms and links are corrected in place, and a decision that changed is amended in place, with a dated line *Amended* in its status saying what changed and why; a decision replaced as a whole is superseded by a new ADR. From `v1.0`, an Accepted ADR is no longer edited, except its links: a later decision supersedes it.
 
 ADRs record decisions. The living specification (topology, flows, contracts, sizing) is [docs/concepts/architecture.md](../concepts/architecture.md).
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-reference-architecture.md) | Scope and structure of the reference architecture | Accepted; D1 refined by 0003 and 0005, D2 by 0004, D4 by 0002, D7 by 0004, D9 by 0012, D2 by 0013; superseded in part by 0006 (D2 for publication, D8) and 0007 (D2 for monitoring) |
+| [0001](0001-reference-architecture.md) | Scope and structure of the landing zone | Accepted; D1 refined by 0003 and 0005, D2 by 0004, D4 by 0002, D7 by 0004, D9 by 0012, D2 by 0013; superseded in part by 0006 (D2 for publication, D8) and 0007 (D2 for monitoring) |
 | [0002](0002-platform-kubernetes.md) | The `platform` tenant: Kubernetes with Cluster API | Accepted; refined by 0003 (Kubernetes as a tenant type) and 0005 (administration); D5 superseded in part by 0007; lifecycle in scope refined by 0009 |
-| [0003](0003-scope-and-boundary.md) | Scope, audience and boundary of the reference | Accepted; D3 and D4 refined by 0009, D3 by 0016 (`isolated` a configuration of `vm`), D4 by 0012, 0015 (IPv6) and 0016 (network services); refined by 0021 (Keystone domains) |
+| [0003](0003-scope-and-boundary.md) | Scope, audience and boundary of the landing zone | Accepted; D3 and D4 refined by 0009, D3 by 0016 (`isolated` a configuration of `vm`), D4 by 0012, 0015 (IPv6) and 0016 (network services); refined by 0021 (Keystone domains) |
 | [0004](0004-planes-and-isolation.md) | Shared planes and isolation between tenants | Accepted; D5 refined by 0012, D1 by 0013; refined by 0020 (access path) |
 | [0005](0005-stacks-contracts-and-access.md) | Stacks, contracts between them, and access | Accepted; refined by 0020 (access path) |
 | [0006](0006-exposure.md) | Exposure of the tenants | Accepted; supersedes 0001 D2 for publication and D8 for the delivery of routes; refined by 0020 (published shared services) |
@@ -17,7 +17,7 @@ ADRs record decisions. The living specification (topology, flows, contracts, siz
 | [0009](0009-kubernetes-lifecycle.md) | Kubernetes lifecycle, what the landing zone owns | Accepted; refines 0003 D3 and D4; D1 superseded in part by 0017 (administration path) |
 | [0010](0010-kubernetes-shared-services.md) | A Kubernetes cluster for shared services | Accepted; refines 0002, 0006, 0008; refined by 0020 (published shared services) |
 | [0011](0011-environments.md) | Environments: development, qualification, production | Accepted; refines 0003 and 0005; refined by 0021 (several landing zones) |
-| [0012](0012-resilience-scope.md) | Resilience, what the reference places and what it tests | Accepted; refines 0001 D9, 0003 D4, 0004 D5; refined by 0021 (landing zones per site) |
+| [0012](0012-resilience-scope.md) | Resilience, what the landing zone places and what it tests | Accepted; refines 0001 D9, 0003 D4, 0004 D5; refined by 0021 (landing zones per site) |
 | [0013](0013-plane-routes-on-a-transit-router.md) | Plane routes on a transit router | Accepted; refines 0001 D2, 0004 D1 |
 | [0014](0014-profiles.md) | Two profiles, private cloud and public cloud | Accepted; refines 0003, 0004 D1, 0005, 0012 |
 | [0015](0015-ipv6.md) | IPv4 until v1.0, IPv6 as one family per deployment afterwards | Accepted; refines 0003 D4, 0004 |

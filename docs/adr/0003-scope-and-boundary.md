@@ -1,4 +1,4 @@
-# ADR-0003: Scope, audience and boundary of the reference
+# ADR-0003: Scope, audience and boundary of the landing zone
 
 - **Status:** Accepted (implemented in v0.3.0); D3 and D4 refined by [ADR-0009](0009-kubernetes-lifecycle.md) for the Kubernetes lifecycle
 - **Date:** 2026-10-30, split on 2026-11-02 into ADR-0003 to ADR-0007
@@ -9,13 +9,13 @@
 
 `v0.2.x` addressed teams consuming a cloud with a single application, a case [terraform-openstack-tenant](https://github.com/CyprisTech/terraform-openstack-tenant) already serves, and assumed the cloud operator provides the shared planes, which excludes every public cloud. What the repository adds is the case its name describes: several tenants, one project each, sharing services, in one region of one cloud.
 
-The needs a reader brings — high availability, backups, logs, audit, single sign-on, quotas — belong to different owners and change at different paces. Without a stated boundary, each of them looks like a gap, and covering them all would turn the reference into a platform two maintainers cannot keep current.
+The needs a reader brings — high availability, backups, logs, audit, single sign-on, quotas — belong to different owners and change at different paces. Without a stated boundary, each of them looks like a gap, and covering them all would turn the landing zone into a platform two maintainers cannot keep current.
 
 ## Options considered
 
-1. **A reference for one application in one project.** Duplicates the module's examples.
+1. **A landing zone for one application in one project.** Duplicates the module's examples.
 2. **An operated platform covering every need of the readers.** Out of reach, and the architecture would disappear under tool choices.
-3. **One project per tenant, in one or several regions; the reference owns the multi-tenant architecture and states integration points for the rest** (chosen).
+3. **One project per tenant, in one or several regions; the landing zone owns the multi-tenant architecture and states integration points for the rest** (chosen).
 
 ## Decision
 
@@ -41,7 +41,7 @@ The needs a reader brings — high availability, backups, logs, audit, single si
 | `isolated` | A workload with no public exposure, no Internet and no path to other tenants |
 | `kubernetes` | A cluster in a tenant project, created with Cluster API by the tenant's credentials, wired to the shared services like any tenant. Its day-to-day operations (upgrade, scaling, credential rotation) are in scope. One cluster per tenant project; multi-tenancy inside a cluster is not provided. Main use: clouds without a managed Kubernetes offer, and hosts wanting the same Kubernetes on every OpenStack cloud they use |
 
-### D4 — Boundary: four levels, the reference owns the second
+### D4 — Boundary: four levels, the landing zone owns the second
 
 The levels place a need by owner; the design areas of the README all fall in level 2, with integration points to level 3, except governance, which is level 1.
 
@@ -62,9 +62,9 @@ A need is placed by who owns the decision:
 - the certificates of the domains published through the entry point;
 - the access and security model ([ADR-0004](0004-planes-and-isolation.md), [ADR-0005](0005-stacks-contracts-and-access.md)). Implementing single sign-on is level 1.
 
-**Integration points (level 3).** For each platform service the reference states where it lives (a project of shared services, a plane), which flows it opens, who is admitted and what each tenant stack configures — not which tool to run. A test fixture (`tests/fixtures`) stands in for the service only to prove the contract. Monitoring is the first one ([ADR-0007](0007-monitoring.md)); logs, audit, backups of tenant data, secrets and a GitOps pipeline follow the same pattern. When several services share a project (a Kubernetes cluster), the boundary between them is the cluster's own.
+**Integration points (level 3).** For each platform service the landing zone states where it lives (a project of shared services, a plane), which flows it opens, who is admitted and what each tenant stack configures — not which tool to run. A test fixture (`tests/fixtures`) stands in for the service only to prove the contract. Monitoring is the first one ([ADR-0007](0007-monitoring.md)); logs, audit, backups of tenant data, secrets and a GitOps pipeline follow the same pattern. When several services share a project (a Kubernetes cluster), the boundary between them is the cluster's own.
 
-**Backups are split.** Recovering the architecture is level 2. Backing up the tenants' data is level 3 or 4: the reference only states where backups go and through which plane.
+**Backups are split.** Recovering the architecture is level 2. Backing up the tenants' data is level 3 or 4: the landing zone only states where backups go and through which plane.
 
 **Out of scope**, said in the README with a pointer: level 1, level 4, the operation of the cloud itself (deployment, upgrades and databases of OpenStack), a single tenant or application (the module and its examples), projects administered by several organisations, an operated platform (projects such as Sovereign Cloud Stack or Azimuth).
 
@@ -78,5 +78,5 @@ The isolation test checks every flow, allowed and denied, between tenants, share
 
 ## Consequences
 
-- The README leads with the scope and the audience; the single-tenant reader is sent to the module from the first lines; the scope is given in three groups — in the reference, integration points, out of scope — and the status maps each design area to its release.
+- The README leads with the scope and the audience; the single-tenant reader is sent to the module from the first lines; the scope is given in three groups — in the landing zone, integration points, out of scope — and the status maps each design area to its release.
 - The decisions of the former ADR-0003 (planes, layout, Kubernetes as a tenant type) are split: planes and isolation in [ADR-0004](0004-planes-and-isolation.md), layout and contracts in [ADR-0005](0005-stacks-contracts-and-access.md), tenant types here (D3).

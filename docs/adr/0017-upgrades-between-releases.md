@@ -8,7 +8,7 @@
 
 ## Context
 
-A user of the reference moves from one release to the next by applying the new stacks over their deployment, following the migration notes of the release. Two facts:
+A user of the landing zone moves from one release to the next by applying the new stacks over their deployment, following the migration notes of the release. Two facts:
 
 - Each release is tested from empty projects. The notes are read from the plans. On 2026-11-20, the upgrade from v0.4.0 to v0.5 failed on every tenant with an egress, four days after the release, while its notes said the apply replaced a port.
 - A release cannot reach an existing Kubernetes cluster. Its manifests and scripts reach the bootstrap instance through cloud-init, at creation; ADR-0009 D1 makes that instance the administration path during operations, admitted again when it must act on the cluster. After `clusterctl move`, a new bootstrap instance has no kubeconfig of the cluster and is no longer admitted on its API: the documented way to run a new version does not work.
@@ -47,4 +47,4 @@ After `clusterctl move`, the administration path of a cluster during operations 
 - `create-cluster.sh` creates and moves the cluster, then calls `update-cluster.sh`; the README of the Kubernetes stacks and the Kubernetes lifecycle guide describe how a cluster takes a release.
 - The campaign can deploy a previous release and apply the commit under test over it (`lz campaign --from`); the test results say which mode went through the upgrade.
 - The CHANGELOG's migration notes are drafted from the report of the release campaign.
-- ADR-0009 D1 keeps what the reference owns, except the administration path, which this ADR supersedes.
+- ADR-0009 D1 keeps what the landing zone owns, except the administration path, which this ADR supersedes.

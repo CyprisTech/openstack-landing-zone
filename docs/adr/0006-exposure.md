@@ -25,7 +25,7 @@ The Kubernetes tenant has always been exposed through one address: its ingress c
 
 1. **cloud-init, replacing the instances** (`v0.2.x`). Measured above.
 2. **A file written by OpenTofu or Terraform over SSH** (`file` provisioner). Provisioners are a last resort in both tools; it needs a network path and a key from the deployer to the entry point, and it is configuration management, which ADR-0001 (D8) excluded.
-3. **Object storage read by Traefik's HTTP provider.** Not every OpenStack cloud has object storage; the reference test cloud has none.
+3. **Object storage read by Traefik's HTTP provider.** Not every OpenStack cloud has object storage; the test cloud has none.
 4. **A key-value store (Consul, etcd).** One more service to run and secure for a few dozen routes.
 5. **Instance metadata, written in place by OpenTofu or Terraform through the Nova API and read by the instance** (chosen). The only channel from the stack to the instance that needs neither SSH nor another service.
 
@@ -73,4 +73,4 @@ No instance or load balancer carries floating IPs of several networks. Each plan
 - A tenant of several instances needs a load balancer, which the cloud bills; a single-instance tenant does not.
 - The isolation test checks "entry point to service address" instead of "entry point to instance", and a new check publishes a domain while requests run and expects none lost.
 - The module keeps `extra_floating_ips` (several floating IPs on one port is a Neutron capability); its documentation states the routing condition it relies on.
-- Measured on the reference cloud: a domain answers 13 s after the entry point's apply (cache of the metadata service and timer), with no request lost ([test results](../concepts/test-results.md)).
+- Measured on the test cloud: a domain answers 13 s after the entry point's apply (cache of the metadata service and timer), with no request lost ([test results](../concepts/test-results.md)).

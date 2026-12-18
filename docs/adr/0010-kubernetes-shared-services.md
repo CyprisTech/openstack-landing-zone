@@ -34,5 +34,5 @@ One namespace per service and a default-deny network policy; ingress from the in
 
 ## Consequences
 
-- The reference demonstrates an HTTP and a TCP service, not operated; real products are level 3 ([ADR-0003](0003-scope-and-boundary.md), D4).
+- The landing zone demonstrates an HTTP and a TCP service, not operated; real products are level 3 ([ADR-0003](0003-scope-and-boundary.md), D4).
 - A shared cluster is reached by every tenant of its plane and reaches them: their admission rules are the barrier.

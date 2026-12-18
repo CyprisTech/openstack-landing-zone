@@ -1,4 +1,4 @@
-# ADR-0012: Resilience, what the reference places and what it tests
+# ADR-0012: Resilience, what the landing zone places and what it tests
 
 - **Status:** Accepted
 - **Date:** 2026-11-13
@@ -7,7 +7,7 @@
 
 ## Context
 
-ADR-0003 puts high availability, availability zones, sites and the recovery of the architecture in scope, without saying where the reference's part stops and what proves it. Read broadly, it would mean testing the loss of a zone and the failover of a region, which needs a cloud with several zones and several regions, or a simulated one, and turns the reference into a test of OpenStack's own features.
+ADR-0003 puts high availability, availability zones, sites and the recovery of the architecture in scope, without saying where the landing zone's part stops and what proves it. Read broadly, it would mean testing the loss of a zone and the failover of a region, which needs a cloud with several zones and several regions, or a simulated one, and turns the landing zone into a test of OpenStack's own features.
 
 The landing zones of the large providers draw the line the same way:
 
@@ -22,15 +22,15 @@ A landing zone makes the foundation ready for several zones and regions, states 
 
 ## Options considered
 
-1. **Test the behaviour** on the loss of a zone and the failover of a region, on a multi-zone, multi-region cloud or a simulated one. It proves the most, but it tests OpenStack's features more than the reference, and it needs a cloud with several zones and regions, or a simulation of one, which would mostly test the simulation.
-2. **Place and state, test the placement** (chosen). The reference spreads what it deploys over the zones and sites it is given, states its requirements on the cloud and on the workloads, and tests the placement and the deployment.
-3. **Leave zones and regions to the deployer.** Simple, but the stacks would have to be rewritten to spread over zones, and the reference would no longer answer the question of its resilience design area.
+1. **Test the behaviour** on the loss of a zone and the failover of a region, on a multi-zone, multi-region cloud or a simulated one. It proves the most, but it tests OpenStack's features more than the landing zone, and it needs a cloud with several zones and regions, or a simulation of one, which would mostly test the simulation.
+2. **Place and state, test the placement** (chosen). The landing zone spreads what it deploys over the zones and sites it is given, states its requirements on the cloud and on the workloads, and tests the placement and the deployment.
+3. **Leave zones and regions to the deployer.** Simple, but the stacks would have to be rewritten to spread over zones, and the landing zone would no longer answer the question of its resilience design area.
 
 ## Decision
 
-**D1 — The reference places; the cloud and the workloads behave.**
+**D1 — The landing zone places; the cloud and the workloads behave.**
 
-| | The reference | The cloud | The workloads |
+| | The landing zone | The cloud | The workloads |
 |---|---|---|---|
 | A host | spreads the instances of a role (anti-affinity) | | |
 | An availability zone | spreads the instances, the Kubernetes nodes and the volumes over the zones it is given | the planes and router gateways present in every zone; storage zones; load balancers spread over zones | |
@@ -45,7 +45,7 @@ A landing zone makes the foundation ready for several zones and regions, states 
 - **The routes between sites, without a cloud.** The input of the planes stack that lists the ranges of the other sites and routes them to an overlay gateway: a mocked test checks the routes and admission rules it produces. The traffic through a real overlay between regions is not tested.
 - **Recovery of the architecture, on a real cloud.** Every campaign rebuilds the whole architecture from empty projects, in the documented order.
 
-**D3 — What is not tested by the maintainers, and said so.** The behaviour on the loss of a zone or a region, the failover between regions and the recovery of tenant data. The reference is compatible with an active/passive failover by DNS and with a recovery plan; running and rehearsing them is the deployer's, as with any landing zone.
+**D3 — What is not tested by the maintainers, and said so.** The behaviour on the loss of a zone or a region, the failover between regions and the recovery of tenant data. The landing zone is compatible with an active/passive failover by DNS and with a recovery plan; running and rehearsing them is the deployer's, as with any landing zone.
 
 **D4 — Requirements are documented** as such: what the cloud must provide (planes and router gateways in every zone, storage zones aligned with compute zones, load balancers spread over zones, three zones for the quorum of a Kubernetes control plane) and what the workloads must do (replicate their data, decide the failover, set their recovery objectives).
 

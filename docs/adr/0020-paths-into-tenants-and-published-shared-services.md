@@ -8,14 +8,14 @@
 
 ## Context
 
-Flows in the reference go one way. A consumer calls a shared service; a tenant pushes its metrics ([ADR-0007](0007-monitoring.md)); nothing enters a tenant except through two declared ways: the entry point, on the service address of a published domain ([ADR-0006](0006-exposure.md)), and the administration path, from named administrator addresses to its bastion and Kubernetes API ([ADR-0005](0005-stacks-contracts-and-access.md), D5). And a shared service is never published: [ADR-0010](0010-kubernetes-shared-services.md) keeps the shared and tenant stacks apart so that no single input exposes an internal service on the Internet.
+Flows in the landing zone go one way. A consumer calls a shared service; a tenant pushes its metrics ([ADR-0007](0007-monitoring.md)); nothing enters a tenant except through two declared ways: the entry point, on the service address of a published domain ([ADR-0006](0006-exposure.md)), and the administration path, from named administrator addresses to its bastion and Kubernetes API ([ADR-0005](0005-stacks-contracts-and-access.md), D5). And a shared service is never published: [ADR-0010](0010-kubernetes-shared-services.md) keeps the shared and tenant stacks apart so that no single input exposes an internal service on the Internet.
 
 Two needs do not fit:
 
 - **A central service that opens connections into tenants.** A remote desktop portal of a trusted research environment, where researchers reach the instances of their project through the portal and nowhere else; a central bastion; tools that come to the instances (backups, configuration management). Every landing zone of the public clouds offers such a path (a bastion in the hub, identity-aware forwarding, a session manager).
 - **A shared service that is also reached from outside.** A single sign-on whose login page is public while the tenants use it internally; the portal above; a registry or a forge used by the tenants and from outside.
 
-Today the reference serves neither: a deployment runs the service twice, or steps out of the model.
+Today the landing zone serves neither: a deployment runs the service twice, or steps out of the model.
 
 ## Options considered
 
@@ -32,8 +32,8 @@ The default does not change. A tenant is entered only by the ways it declares: p
 
 ### D2 — The access path: a tenant admits a shared service, on chosen ports
 
-- The target declares who reaches it, as everywhere in the reference: isolation is applied at the target ([ADR-0004](0004-planes-and-isolation.md)), and a shared service already lists its `consumers`. Here the target is the tenant: its stack declares the shared services it admits and the ports, on the internal services plane: `access_from = { <shared service> = [<port>, ...] }`. Absent by default.
-- The shared service declares nothing: its stack outputs its source addresses (`access_sources`), as the entry point outputs `publication_sources`. The tenant admits them on the declared ports only. No egress rule is added: the reference filters at the target.
+- The target declares who reaches it, as everywhere in the landing zone: isolation is applied at the target ([ADR-0004](0004-planes-and-isolation.md)), and a shared service already lists its `consumers`. Here the target is the tenant: its stack declares the shared services it admits and the ports, on the internal services plane: `access_from = { <shared service> = [<port>, ...] }`. Absent by default.
+- The shared service declares nothing: its stack outputs its source addresses (`access_sources`), as the entry point outputs `publication_sources`. The tenant admits them on the declared ports only. No egress rule is added: the landing zone filters at the target.
 - The path uses the routes the internal services plane already carries from a shared service to the tenants ([plane attachment](../concepts/plane-attachment.md)); a tenant that admits an access path joins that plane, as a consumer does.
 - Uses: the portal of a trusted research environment (RDP, SSH, HTTPS into the project's instances), a central bastion, pull tools. The administration of the stacks themselves keeps the named administrator addresses of ADR-0005; a central bastion is one way to provide them.
 
@@ -50,9 +50,9 @@ The default does not change. A tenant is entered only by the ways it declares: p
 - Access path: the shared service reaches each tenant that admits it, on the declared ports, and no other port; a tenant that does not admit it is closed to it; the tenants still never reach each other.
 - Published shared service: from the entry point, only the published port; from the tenants, only the internal ports; never one for the other.
 
-### D5 — What stays outside the reference
+### D5 — What stays outside the landing zone
 
-Strong authentication, access opened for the time of a session, session recording, clipboard and transfer controls, the approval of data leaving a project: they belong to the application of the portal (level 3, [ADR-0003](0003-scope-and-boundary.md)). The reference provides the paths and names these as integration points.
+Strong authentication, access opened for the time of a session, session recording, clipboard and transfer controls, the approval of data leaving a project: they belong to the application of the portal (level 3, [ADR-0003](0003-scope-and-boundary.md)). The landing zone provides the paths and names these as integration points.
 
 ## Consequences
 
