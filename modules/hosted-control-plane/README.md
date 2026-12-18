@@ -1,13 +1,13 @@
 # Module `hosted-control-plane`
 
-The manifests of the hosted control planes ([ADR-0022](../../docs/adr/0022-hosted-control-planes.md)): the control plane of a tenant's Kubernetes cluster runs as pods in the shared cluster ([Kamaji](https://kamaji.clastix.io/)), its workers in the tenant's project. The module creates nothing on the cloud: it renders manifests that `update-cluster.sh` of the shared cluster applies, after it installs Kamaji and the Kamaji control plane provider of Cluster API.
+The manifests of the hosted control planes ([ADR-0022](../../docs/adr/0022-hosted-control-planes.md)): the control plane of a tenant's Kubernetes cluster runs as pods in the shared cluster ([Kamaji](https://kamaji.clastix.io/)), its workers in the tenant's project. The module creates nothing on the cloud: it renders manifests, and the script that installs Kamaji and the Kamaji control plane provider of Cluster API, then applies them (`hosted-control-planes.sh`, run by `update-cluster.sh` of the shared cluster).
 
 The stack `stacks/shared/kubernetes` calls it when `hosted_control_planes` is set, and gives it the address of each hosted cluster's entry: a `services` entry of the shared cluster, on the internal plane, admitting the tenant's sources alone (API on 6443, konnectivity on 8132).
 
 | Output | Use in the stack |
 |---|---|
 | `manifests` | merged into the manifests of the shared cluster: `hosted-datastores.yaml`, then one `hosted-cluster-<name>.yaml` per cluster |
-| `clusters` | the names of the hosted clusters, for `update-cluster.sh` (namespace, credential, order) |
+| `scripts` | `hosted-control-planes.sh`, written beside `update-cluster.sh`, which runs it: Kamaji and its Cluster API provider, the datastores, then each hosted cluster with its credential from `hosted/<name>/` |
 
 Per hosted cluster `<name>`, in the namespace `hosted-<name>` of the shared cluster:
 
@@ -53,6 +53,6 @@ A datastore (`kamaji-etcd`, three replicas by default) can serve several cluster
 
 | Name | Description |
 | ---- | ----------- |
-| clusters | Names of the hosted clusters, for update-cluster.sh (their credentials and the namespace of each, hosted-<name>). |
 | manifests | Manifests for the shared cluster, keyed by file name: the datastores, and one file per hosted cluster. |
+| scripts | The script that installs Kamaji and applies the hosted clusters, written beside update-cluster.sh, which runs it. |
 <!-- END_TF_DOCS -->

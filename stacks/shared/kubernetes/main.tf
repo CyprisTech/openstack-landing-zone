@@ -59,7 +59,7 @@ module "cluster" {
 
   hosted = var.hosted_control_planes == null ? null : {
     manifests = module.hosted[0].manifests
-    clusters  = module.hosted[0].clusters
+    scripts   = module.hosted[0].scripts
   }
 
   site             = var.site

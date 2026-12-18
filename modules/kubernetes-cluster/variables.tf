@@ -285,13 +285,12 @@ variable "services" {
 variable "hosted" {
   description = <<-EOT
     Hosted control planes of this cluster (ADR-0022), rendered by modules/hosted-control-plane:
-    its manifests, written with the cluster's own, and the names of the hosted clusters, whose
-    credentials update-cluster.sh writes from hosted/<name>/clouds.yaml and cacert.pem (given by
-    lz at each run, never in a state). null: none.
+    its manifests, written with the cluster's own, and its script, hosted-control-planes.sh, which
+    update-cluster.sh runs. null: none.
   EOT
   type = object({
     manifests = map(string)
-    clusters  = list(string)
+    scripts   = map(string)
   })
   default = null
 }

@@ -3,7 +3,7 @@ output "manifests" {
   value       = local.manifests
 }
 
-output "clusters" {
-  description = "Names of the hosted clusters, for update-cluster.sh (their credentials and the namespace of each, hosted-<name>)."
-  value       = keys(var.clusters)
+output "scripts" {
+  description = "The script that installs Kamaji and applies the hosted clusters, written beside update-cluster.sh, which runs it."
+  value       = local.scripts
 }

@@ -15,6 +15,13 @@ locals {
     for k, c in var.clusters : k => substr(sha256(jsonencode([c.workers, c.node_image, c.network, c.subnet])), 0, 8)
   }
 
+  scripts = {
+    "hosted-control-planes.sh" = templatefile("${path.module}/scripts/hosted-control-planes.sh.tftpl", {
+      versions = var.versions
+      clusters = keys(var.clusters)
+    })
+  }
+
   manifests = merge(
     {
       "hosted-datastores.yaml" = templatefile("${path.module}/manifests/datastores.yaml.tftpl", {

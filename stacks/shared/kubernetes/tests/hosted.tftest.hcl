@@ -112,8 +112,8 @@ run "the_control_plane_advertises_its_entry" {
   }
 
   assert {
-    condition     = strcontains(module.cluster.scripts["update-cluster.sh"], "kubectl apply -f manifests/hosted-cluster-web.yaml") && strcontains(module.cluster.scripts["update-cluster.sh"], "--set telemetry.disabled=true")
-    error_message = "update-cluster.sh installs Kamaji without telemetry, then each hosted cluster."
+    condition     = strcontains(module.cluster.scripts["hosted-control-planes.sh"], "kubectl apply -f manifests/hosted-cluster-web.yaml") && strcontains(module.cluster.scripts["hosted-control-planes.sh"], "--set telemetry.disabled=true") && strcontains(module.cluster.scripts["update-cluster.sh"], "./hosted-control-planes.sh")
+    error_message = "update-cluster.sh runs hosted-control-planes.sh, which installs Kamaji without telemetry, then each hosted cluster."
   }
 }
 
@@ -125,7 +125,7 @@ run "nothing_without_hosted_control_planes" {
   }
 
   assert {
-    condition     = length([for k in keys(module.cluster.manifests) : k if startswith(k, "hosted-")]) == 0 && !strcontains(module.cluster.scripts["update-cluster.sh"], "kamaji")
+    condition     = length([for k in keys(module.cluster.manifests) : k if startswith(k, "hosted-")]) == 0 && !strcontains(module.cluster.scripts["update-cluster.sh"], "./hosted-control-planes.sh") && !contains(keys(module.cluster.scripts), "hosted-control-planes.sh")
     error_message = "Without hosted control planes, nothing changes."
   }
 }

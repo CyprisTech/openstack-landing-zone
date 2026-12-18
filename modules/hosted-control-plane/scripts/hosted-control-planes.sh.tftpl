@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Hosted control planes in the shared cluster (ADR-0022), written by modules/hosted-control-plane
+# beside update-cluster.sh, which runs it (step 3b) after the providers of Cluster API, from a host
+# of the administration sources, never from the bootstrap instance:
+#
+#     KUBECONFIG=<shared cluster>.kubeconfig ./hosted-control-planes.sh
+#
+# The Kamaji control plane provider of Cluster API, Kamaji (its chart from the source archive of the
+# pinned edge build, the digest checked, its telemetry off), the datastores, then each hosted
+# cluster with its credential: hosted/<name>/clouds.yaml (entry "openstack") and cacert.pem, given
+# at each run (lz does), never in a state. Needs helm, clusterctl, kubectl, curl. It can be run again.
+set -euo pipefail
+cd "$(dirname "$0")"
+: "$${KUBECONFIG:?set KUBECONFIG to the kubeconfig of the shared cluster}"
+
+wait_webhooks() {
+  for _ in $(seq 30); do kubectl apply --dry-run=server "$@" >/dev/null 2>&1 && return 0; sleep 10; done
+  kubectl apply --dry-run=server "$@"
+}
+
+namespace() {
+  kubectl get namespace "$1" >/dev/null 2>&1 && return 0
+  kubectl create namespace "$1" 2>/dev/null || kubectl get namespace "$1" >/dev/null
+}
+
+kamaji_installed=$(kubectl get providers -n kamaji-system -o jsonpath='{.items[0].version}' 2>/dev/null || true)
+if [[ "$kamaji_installed" != "${versions.kamaji_provider}" ]]; then
+  printf 'providers:\n- name: kamaji\n  url: https://github.com/clastix/cluster-api-control-plane-provider-kamaji/releases/%s/control-plane-components.yaml\n  type: ControlPlaneProvider\n' \
+    "${versions.kamaji_provider}" > clusterctl-kamaji.yaml
+  if [[ -z "$kamaji_installed" ]]; then
+    clusterctl init --config clusterctl-kamaji.yaml --control-plane kamaji:${versions.kamaji_provider} --wait-providers
+  else
+    clusterctl upgrade apply --config clusterctl-kamaji.yaml --control-plane kamaji-system/kamaji:${versions.kamaji_provider} --wait-providers
+  fi
+fi
+kamaji_src=$(mktemp -d)
+curl -fsSL -o "$kamaji_src/kamaji.tgz" https://github.com/clastix/kamaji/archive/refs/tags/${versions.kamaji}.tar.gz
+echo "${versions.kamaji_archive_sha256}  $kamaji_src/kamaji.tgz" | sha256sum -c --quiet -
+tar -xzf "$kamaji_src/kamaji.tgz" -C "$kamaji_src" --strip-components=1
+helm repo add clastix https://clastix.github.io/charts --force-update >/dev/null
+helm dependency build "$kamaji_src/charts/kamaji" >/dev/null
+# The datastores are the stack's (below), not the chart's; the telemetry of Kamaji is off.
+helm upgrade --install kamaji "$kamaji_src/charts/kamaji" -n kamaji-system --create-namespace --wait --timeout 10m \
+  --set image.tag=${versions.kamaji} --set telemetry.disabled=true --set kamaji-etcd.deploy=false
+rm -r "$kamaji_src"
+kubectl apply -f manifests/hosted-datastores.yaml
+%{ for name in clusters ~}
+namespace hosted-${name}
+if [[ -f hosted/${name}/clouds.yaml ]]; then
+  ca_args=() ca_crt=()
+  if [[ -f hosted/${name}/cacert.pem ]]; then
+    ca_args=(--from-file=cacert=hosted/${name}/cacert.pem) ca_crt=(--from-file=ca.crt=hosted/${name}/cacert.pem)
+  fi
+  kubectl -n hosted-${name} create secret generic ${name}-cloud-config --from-file=clouds.yaml=hosted/${name}/clouds.yaml "$${ca_args[@]}" \
+    --dry-run=client -o yaml | kubectl apply -f -
+  kubectl -n hosted-${name} create secret generic ${name}-cloud-conf --from-literal=cloud.conf="$(./cloud-conf hosted/${name})" "$${ca_crt[@]}" \
+    --dry-run=client -o yaml | kubectl apply -f -
+fi
+kubectl -n hosted-${name} get secret ${name}-cloud-config >/dev/null 2>&1 \
+  || { echo "hosted cluster ${name}: no credential (hosted/${name}/clouds.yaml)" >&2; exit 1; }
+wait_webhooks -f manifests/hosted-cluster-${name}.yaml
+kubectl apply -f manifests/hosted-cluster-${name}.yaml
+%{ endfor ~}
