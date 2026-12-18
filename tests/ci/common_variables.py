@@ -18,10 +18,11 @@ STACKS = ("stacks/shared/kubernetes", "stacks/tenants/kubernetes")
 
 # Common to both stacks, declared word for word the same. The others differ on purpose: cloud,
 # cluster, cluster_cidr, egress_network, plane_attachment, service_addresses, site (defaults or
-# descriptions of the role of the stack).
+# descriptions of the role of the stack); flavor and image, optional in the tenant stack, whose
+# cluster may have its control plane hosted in the shared cluster (ADR-0022, D1).
 IDENTICAL = [
     "admin", "admin_network", "boot_volume_size", "bootstrap", "certificates", "dns_nameservers",
-    "flavor", "image", "monitoring", "network_mtu", "volume_zones", "zones",
+    "monitoring", "network_mtu", "volume_zones", "zones",
 ]
 
 
