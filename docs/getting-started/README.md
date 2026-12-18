@@ -49,6 +49,15 @@ The stacks with their example values, and the test fixtures, deploy one instance
 
 The fixtures stand for your own receivers, internal services and certificate authority: they are there to test the contracts, not to run in production.
 
+## Profiles
+
+Two profiles ([ADR-0014](../adr/0014-profiles.md)) are tested by the maintainers. They are the same stacks; only a few inputs differ, set in each stack's `terraform.tfvars`:
+
+| Profile | For | Inputs that differ | Tested by |
+|---|---|---|---|
+| `private-cloud` | a cloud you or your operator run | planes of the operator or of a hub project ([`examples/planes`](../../examples/planes/README.md)); the defaults otherwise; `internal_zone` of the shared cluster when the cloud has Designate | [`scenarios/private-cloud.toml`](../../tools/landing-zone/scenarios/private-cloud.toml), both plane modes |
+| `public-cloud` | a cloud where you hold the member role only, a public cloud among others; not yet run on a public cloud | hub planes ([`hub.tfvars.example`](../../examples/planes/hub.tfvars.example)); `bastion_placement = "stack-network"` in `entry-point` and `vm`: the bastion on the stack's network, its floating IP on the egress router, 4 routers per project at most; security groups allowed in each project (some providers require a request); `dns = "output"` on a cloud without Designate, the records published from `dns_records` | [`scenarios/public-cloud.toml`](../../tools/landing-zone/scenarios/public-cloud.toml) |
+
 ## 0. Projects
 
 - OpenTofu or Terraform ≥ 1.9, `jq`, Python 3, `ssh` and the `openstack` client.
@@ -104,7 +113,7 @@ The services that admit named consumers — internal services — come after the
 
 ## 3. Entry point
 
-On a public cloud, set `bastion_placement = "stack-network"` here and in the `vm` tenant ([profiles](../../README.md#getting-started)).
+On a public cloud, set `bastion_placement = "stack-network"` here and in the `vm` tenant ([profiles](#profiles)).
 
 ```bash
 cp stacks/shared/entry-point/terraform.tfvars.example stacks/shared/entry-point/terraform.tfvars   # adapt
@@ -147,3 +156,14 @@ curl -k --resolve site-a.example.org:443:<public IP of the entry point> https://
 `-k`: without `certificates`, the tenants run in demonstration mode, with a self-signed certificate (a warning at every plan says so). For certificates clients trust, see [certificates](../guides/certificates.md).
 
 The answer shows the backend and the client address it received through the PROXY protocol. Then [check the isolation](../guides/check-isolation.md) ([on video](https://youtu.be/Vy-eFmBW90o), 1 min). Adding a tenant later: [add a tenant](../guides/add-a-tenant.md). Every step with its checkpoint and measured duration: [test procedure](../maintainers/test-procedure.md).
+
+## Before production
+
+This is a landing zone you deploy and run yourself, not an operated platform: nothing runs it for you between two runs of `lz`, and no one commits to its availability. What stays yours:
+
+- **running it**: running `lz` (or the stacks by hand) and following the releases ([upgrade](../guides/upgrade.md)); keeping the states and the kubeconfigs safe, since they are the record of the deployment and the administrators' access to the clusters; watching for drift between two runs, which `lz plan` shows and nothing corrects by itself;
+- **the tools** behind the integration points: metrics, logs and audit receivers, backup and secret stores;
+- **identity**: single sign-on for the administration access (your identity provider, or the provider's IAM);
+- **certificates**: the tenants run in demonstration mode (self-signed) until `certificates` is set ([guide](../guides/certificates.md));
+- **capacity**: quotas per project ([sizing](../reference/sizing-and-limits.md)) and room per compute host — the entry point instances are in anti-affinity, and a replacement needs room on another host;
+- **the trade-offs**: read [them](../concepts/trade-offs.md) against your own constraints.

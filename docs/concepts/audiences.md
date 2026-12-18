@@ -81,6 +81,18 @@ Research computing meets the landing zone in three cases.
 
 A customer, a peer or an architect of another organisation judging whether the design holds. Looks for decisions and their reasons ([ADRs](../adr/README.md)), assumed [trade-offs](trade-offs.md), evidence ([test results](test-results.md)) and an honest boundary — this page.
 
+## The layers
+
+The landing zone owns how the projects are organised, connected, exposed and kept available ([ADR-0003](../adr/0003-scope-and-boundary.md)). What it owns, and what connects to it:
+
+| Layer | What it does | Who owns it | Here |
+|---|---|---|---|
+| Deploying OpenStack | installs, upgrades and runs the cloud's services (Nova, Neutron, Octavia…) | the cloud's operator, with a deployment tool | no |
+| 1. Cloud foundation | what the projects get from the cloud: projects, quotas, roles, flavors, images, external networks | the cloud's operator, or the customer through the provider's IAM | no: consumed |
+| **2. The landing zone (multi-tenant architecture)** | how the projects are organised, connected, exposed and kept available | the platform architect | **yes** |
+| 3. Platform services | metrics, logs, audit, backups, secrets, with their own tools | the platform or operations team | no: connected at integration points |
+| 4. Workloads | what the tenants run | each tenant | no |
+
 ## Outside the landing zone, compatible with it
 
 The landing zone owns one level of [ADR-0003](../adr/0003-scope-and-boundary.md) (D4): how the projects are organised, connected, exposed and kept available. The rest stays yours or your provider's, and connects to it at a stated place.
