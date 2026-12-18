@@ -187,18 +187,44 @@ def hosted_up(ctx, report):
     report.measures["hosted create"] = f"{minutes} min"
 
 
+def declared_datastores(ctx):
+    """The datastores the scenario declares for the shared cluster (its member's datastores),
+    keyed by name, each with dedicated (False by default)."""
+    service = next(m for m in ctx.scenario.members.get("shared-services", []) if m["name"] == SHARED)
+    declared = service.get("datastores", {"default": {}})
+    return {name: bool(d.get("dedicated", False)) for name, d in declared.items()}
+
+
 def datastore_addresses(ctx):
-    """The addresses of the members of every datastore: the endpoints of the Service of each
-    DataStore object of Kamaji (the stack names it datastore-<name>, in kamaji-system)."""
+    """The addresses of the members of every datastore: the pods of the kamaji-etcd release of
+    each DataStore object of Kamaji (the stack names it datastore-<name>, in kamaji-system), one
+    per replica."""
     k = shared(ctx)
     addresses = []
     for name in k.out("get", "datastores.kamaji.clastix.io", "-o", "jsonpath={.items[*].metadata.name}").split():
-        found = k.out("-n", "kamaji-system", "get", "endpointslices", "-l", f"kubernetes.io/service-name=datastore-{name}",
-                      "-o", "jsonpath={.items[*].endpoints[*].addresses[*]}").split()  # fmt: skip
+        selector = f"app.kubernetes.io/instance=datastore-{name}"
+        jsonpath = "jsonpath={.items[*].status.podIP}"
+        found = k.out("-n", "kamaji-system", "get", "pods", "-l", selector, "-o", jsonpath).split()
         if not found and not ctx.runner.dry_run:
-            raise StepFailed(f"datastore {name}: no endpoint (Service datastore-{name} in kamaji-system)")
+            raise StepFailed(f"datastore {name}: no member (pods {selector} in kamaji-system)")
         addresses += found
     return sorted(set(addresses))
+
+
+def check_datastore(ctx, results, name, member):
+    """The hosted cluster stores its state in the datastore its stack names, and a dedicated one
+    is Kamaji's exclusive DataStore (ADR-0022, D6)."""
+    ctx.runner.echo(f"# {name}: its datastore")
+    k = shared(ctx)
+    declared = member.get("hosted", {}).get("datastore", "default")
+    dedicated = declared_datastores(ctx).get(declared, False)
+    jsonpath = "jsonpath={.status.storage.dataStoreName}"
+    used = k.out("-n", f"hosted-{name}", "get", "tenantcontrolplane", name, "-o", jsonpath, check=False)
+    results.add(f"{name}: datastore in use", declared, used if not ctx.runner.dry_run else declared)
+    exclusive = k.out("get", "datastores.kamaji.clastix.io", declared, "-o", "jsonpath={.spec.exclusive}", check=False)
+    expected = "exclusive" if dedicated else "shared"
+    got = "exclusive" if exclusive == "true" else "shared"
+    results.add(f"{name}: datastore {declared}", expected, got if not ctx.runner.dry_run else expected)
 
 
 CREDENTIAL_KEYS = {"password", "application_credential_secret", "application-credential-secret", "token"}
@@ -356,6 +382,7 @@ def hosted_check(ctx, report):
     for index, member in enumerate(hosted_members(ctx)):
         name = member["name"]
         with api(ctx, index, member) as k:
+            check_datastore(ctx, results, name, member)
             check_credentials(ctx, results, name, k)
             check_volume(ctx, results, name, k)
             check_load_balancers(ctx, results, name, k)
