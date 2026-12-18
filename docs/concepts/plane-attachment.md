@@ -71,12 +71,13 @@ flowchart LR
 
 - **No translation**: the target sees the real address of the instance, in its tenant network. Admission rules name the entry point's range, or the tenant ranges routed to the receiver.
 - **No floating IP**: floating IPs only exist on external networks. A service address on the plane is the load balancer's own address (a `vm` tenant's, a Kubernetes ingress at a fixed address of the cluster network).
-- **One fixed address per plane: the transit router's.** A project cannot choose its address on a network it does not own (Neutron policy `create_port:fixed_ips:ip_address`), so each attached router takes an address from Neutron; the hub, owner of the plane, places the transit router where it wants.
-- **Routes of the attached routers, known in advance**, all through the transit router. Each attachment has a **role per plane**: `shared` (the entry point on the publication plane, the receiver on the observability plane) or `tenant` (a workload, or a client of the shared services, such as the entry point pushing its metrics on the observability plane). A tenant routes to the shared services of the plane; a shared service routes to the other shared services and to the tenants, through aggregates of their ranges when given. **Never between two tenants.** The routes reach the instances by DHCP, at lease renewal.
-- **Routes of the transit router, discovered.** The plane's owner sees every port on it: at each apply, `shared/planes` finds the address of each attached router and routes the attachment's range to it. OpenStack has no route propagation between projects: this apply is where it happens.
+The rules, and why, are in [ADR-0004, D2](../adr/0004-planes-and-isolation.md#d2--hub-and-transit-router-interface-planes); what they mean in the example above:
+
+- **Only the transit router has a fixed address** (192.0.2.1); the attached routers take theirs from Neutron (192.0.2.181, 192.0.2.82).
+- **Each attached router knows its routes in advance**, all through the transit router, from its role on the plane: the entry point (`shared`) routes to an aggregate of the tenant ranges, the `vm` tenant (`tenant`) to the entry point only, never to another tenant. The routes reach the instances by DHCP, at lease renewal.
+- **The transit router learns its routes at each apply of `shared/planes`**, which finds the address Neutron gave each attached router.
 - **Adding a tenant**: apply `shared/planes` (RBAC policy), the tenant's stack, then `shared/planes` again (route on the transit router). No shared service is applied again when the tenant's range is inside the aggregates.
-- **Tenant ranges must not overlap**, with each other or with the planes; `shared/planes` checks it.
-- **Limit**: Neutron caps the routes of a router (`max_routes`, 30 by default), so a transit router serves about 30 attachments per plane.
+- **Tenant ranges must not overlap**, with each other or with the planes; `shared/planes` checks it. A transit router serves about 30 attachments per plane (`max_routes`).
 
 On a hub plane, a project joins with one router: one attachment per project and plane (checked by `shared/planes`). That router knows the project's subnet and the destinations of its plane only, so that no project becomes a path from one plane to another ([trade-offs](trade-offs.md#21-one-network-per-plane)). A second network with its own router belongs in another project, like any other tenant or shared service ([ADR-0003](../adr/0003-scope-and-boundary.md)).
 
