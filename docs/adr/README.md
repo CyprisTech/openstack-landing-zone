@@ -6,8 +6,8 @@ ADRs record decisions. The living specification (topology, flows, contracts, siz
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-reference-architecture.md) | Scope and structure of the landing zone | Accepted; D1 refined by 0003 and 0005, D2 by 0004, D4 by 0002, D7 by 0004, D9 by 0012, D2 by 0013; superseded in part by 0006 (D2 for publication, D8) and 0007 (D2 for monitoring) |
-| [0002](0002-platform-kubernetes.md) | The `platform` tenant: Kubernetes with Cluster API | Accepted; refined by 0003 (Kubernetes as a tenant type) and 0005 (administration); D5 superseded in part by 0007; lifecycle in scope refined by 0009 |
+| [0001](0001-reference-architecture.md) | Scope and structure of the landing zone | Accepted; amended 2026-12-18 to the current design |
+| [0002](0002-platform-kubernetes.md) | Kubernetes tenants with Cluster API | Accepted; amended 2026-12-18 to the current design |
 | [0003](0003-scope-and-boundary.md) | Scope, audience and boundary of the landing zone | Accepted; D3 and D4 refined by 0009, D3 by 0016 (`isolated` a configuration of `vm`), D4 by 0012, 0015 (IPv6) and 0016 (network services); refined by 0021 (Keystone domains) |
 | [0004](0004-planes-and-isolation.md) | Shared planes and isolation between tenants | Accepted; D5 refined by 0012, D1 by 0013; refined by 0020 (access path) |
 | [0005](0005-stacks-contracts-and-access.md) | Stacks, contracts between them, and access | Accepted; refined by 0020 (access path) |
