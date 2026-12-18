@@ -4,6 +4,30 @@ A Kubernetes cluster created by Cluster API with the OpenStack provider ([ADR-00
 
 What the module owns of the cluster's lifecycle, and what it leaves to Cluster API: [ADR-0009](../../docs/adr/0009-kubernetes-lifecycle.md).
 
+## Prerequisites of every cluster
+
+- The node image built by [images/kubernetes-node](../../images/kubernetes-node/README.md), visible in the project.
+- An application credential **dedicated to the cluster**, restricted, with the `member` and `load-balancer_member` roles of the project. Created by an administrator, never by OpenTofu or Terraform ([ADR-0002](../../docs/adr/0002-platform-kubernetes.md), D1):
+
+  ```bash
+  openstack application credential create my-cluster \
+    --role member --role load-balancer_member --expiration 2027-01-01T00:00:00
+  ```
+
+- Resolvers (`dns_nameservers`) that resolve the cloud API endpoints: the controllers call them from the bootstrap instance and from the cluster.
+- When the cloud APIs use a private certificate authority, its certificates in a file: `create-cluster.sh` gives them to Cluster API, ORC, the cloud controller manager and Cinder CSI.
+
+The prerequisites of each stack (the entry point, the attachment, certificates) are in its README.
+
+## Load balancers of the cluster's Services
+
+The cluster admits two kinds of Services of type `LoadBalancer` (a ValidatingAdmissionPolicy, `load-balancer-entries`, applied by `update-cluster.sh`):
+
+- the entries of its stack (an ingress, layer 4 services), in their namespace and at the address the stack prepared (`loadBalancerIP`);
+- internal load balancers, reached from the cluster network only: the annotation `service.beta.kubernetes.io/openstack-internal-load-balancer: "true"` and `loadBalancerSourceRanges` within `cluster_cidr`.
+
+Any other is refused: without annotation, the cloud controller would give it a floating IP of an external network it picks by itself; with `loadbalancer.openstack.org/floating-network-id`, a floating IP on a plane the landing zone does not account for; an internal load balancer without source ranges is reached by every source of a routed plane, which reaches the cluster network. A layer 4 service of your own is declared in the `services` input of its stack, which prepares its address. The cloud controller does not run with `internal-lb = true`: with it, it ignores the annotation `"false"`.
+
 ## Inputs and outputs
 
 <!-- BEGIN_TF_DOCS -->

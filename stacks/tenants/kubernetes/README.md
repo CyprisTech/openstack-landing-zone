@@ -92,26 +92,11 @@ The scripts and the manifests reach the bootstrap instance through cloud-init, w
 
 ## Prerequisites
 
-- With `exposure = "entry-point"`: the shared entry point (`stacks/shared/entry-point`) applied for the same site; the ingress admits its `publication_sources` only, given as `edge_sources`.
-- The node image built by [images/kubernetes-node](../../../images/kubernetes-node/README.md).
-- An application credential **dedicated to the cluster**, restricted, with the `member` and `load-balancer_member` roles of the project. Created by an administrator, never by OpenTofu or Terraform (ADR-0002, D1):
-
-  ```bash
-  openstack application credential create published-cluster \
-    --role member --role load-balancer_member --expiration 2027-01-01T00:00:00
-  ```
-
-- Resolvers (`dns_nameservers`) that resolve the cloud API endpoints: the controllers call them from the bootstrap instance and from the cluster.
-- When the cloud APIs use a private certificate authority, its certificates in a file: `create-cluster.sh` gives them to Cluster API, ORC, the cloud controller manager and Cinder CSI.
+Those of [every cluster](../../../modules/kubernetes-cluster/README.md#prerequisites-of-every-cluster) (node image, a credential dedicated to the cluster, resolvers, the cloud's certificate authority), and with `exposure = "entry-point"`: the shared entry point (`stacks/shared/entry-point`) applied for the same site; the ingress admits its `publication_sources` only, given as `edge_sources`.
 
 ## Load balancers of your own Services
 
-The cluster admits two kinds of Services of type `LoadBalancer` (a ValidatingAdmissionPolicy, `load-balancer-entries`, applied by `update-cluster.sh`):
-
-- the entries of the stack (its ingress), in their namespace and at the address the stack prepared (`loadBalancerIP`);
-- internal load balancers, reached from the cluster network only: the annotation `service.beta.kubernetes.io/openstack-internal-load-balancer: "true"` and `loadBalancerSourceRanges` within `cluster_cidr`.
-
-Any other is refused: without annotation, the cloud controller would give it a floating IP of an external network it picks by itself; with `loadbalancer.openstack.org/floating-network-id`, a floating IP on a plane the landing zone does not account for; an internal load balancer without source ranges is reached by every source of a routed plane, which reaches the cluster network. A layer 4 service of your own is declared in the `services` input: the stack creates its public floating IP on `egress_network` and the cluster admits it; its sources are required. The cloud controller does not run with `internal-lb = true`: with it, it ignores the annotation `"false"`.
+Only the entries of the stack and internal load balancers within `cluster_cidr` are admitted ([load balancers of the cluster's Services](../../../modules/kubernetes-cluster/README.md#load-balancers-of-the-clusters-services)). A layer 4 service of your own is declared in the `services` input: the stack creates its public floating IP on `egress_network`; its sources are required.
 
 ## Usage
 
