@@ -39,7 +39,7 @@ The next hop of each route is the address Neutron allocates to the plane router 
 
 ### D3 — The default route goes to the default router
 
-The default route (`0.0.0.0/0`) of the transit router goes to the stack's default router: its egress router (`vm`, `kubernetes`, the fixtures), its public router (entry point), or, for a tenant with no egress, a plane's router (`isolated`: observability; it reaches its resolvers that way). Without a default router, unknown destinations are dropped at the transit router.
+The default route (`0.0.0.0/0`) of the transit router goes to the stack's default router: its egress router (`vm`, `kubernetes`, the fixtures), its public router (entry point), or, for a tenant with no egress, a plane's router (the private tenant: observability; it reaches its resolvers that way). Without a default router, unknown destinations are dropped at the transit router.
 
 The transit router does not filter: routes are not a security boundary ([ADR-0004](0004-planes-and-isolation.md)). The security groups at each target decide, as before.
 

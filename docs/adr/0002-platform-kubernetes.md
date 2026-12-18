@@ -31,7 +31,7 @@ The first tests also showed two facts this design must respect: a tenant joining
 
 | Layer | Tool | Creates |
 |---|---|---|
-| Infrastructure | OpenTofu or Terraform, stack `stacks/tenants/kubernetes` (and `stacks/shared/kubernetes` for the shared cluster) | cluster network (`network_mtu`), routers to the planes it joins and to its egress, and the administration network (when it is not the internal services plane) with DHCP routes, server groups, bootstrap instance, the address of the ingress (D5) |
+| Infrastructure | OpenTofu or Terraform, stack `stacks/tenants/kubernetes` (and `stacks/shared/kubernetes` for the shared cluster) | cluster network (`network_mtu`), routers to the planes it joins and to its egress, and the administration network (when it is not the internal services plane), the transit router of the cluster subnet that holds the routes to them ([ADR-0013](0013-plane-routes-on-a-transit-router.md)), server groups, bootstrap instance, the address of the ingress (D5) |
 | Node image | image-builder, OpenStack builder (Packer) | private image of the project, built in the project itself |
 | Cluster | Cluster API with CAPO, kubeadm | control plane and workers, API load balancer |
 | Cluster add-ons | Cluster API Add-on Provider Helm (CAAPH) | OpenStack cloud controller manager, Cinder CSI, Cilium, Traefik, Prometheus pushing to the receiver, metrics-server, kubelet-csr-approver |

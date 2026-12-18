@@ -41,7 +41,7 @@ Options 2 and 4 are chosen; options 3 and 5 are rejected as defaults (5 survives
 
 ### D2 — Shared network planes
 
-Tenants and shared services meet on shared networks, one per purpose (*planes*): publication, internal services, observability. A project joins only the planes it needs, each through a router of its own; the routes to each plane reach the instances by DHCP, so instances need no static route.
+Tenants and shared services meet on shared networks, one per purpose (*planes*): publication, internal services, observability. A project joins only the planes it needs, each through a router of its own; the instances have one route only, the default route to the subnet's transit router, which holds the routes to the planes ([ADR-0013](0013-plane-routes-on-a-transit-router.md)).
 
 - How a plane is provided (by the operator, joined with a router gateway; or built in a hub project with a member role, joined with an interface) and what isolates tenants on it: [ADR-0004](0004-planes-and-isolation.md), with the routes of hub planes on a transit router ([ADR-0013](0013-plane-routes-on-a-transit-router.md)).
 - What a tenant offers on a plane is a **service address**, a load balancer's, never an instance ([ADR-0006](0006-exposure.md), D1).

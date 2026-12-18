@@ -74,7 +74,7 @@ flowchart LR
 The rules, and why, are in [ADR-0004, D2](../adr/0004-planes-and-isolation.md#d2--hub-and-transit-router-interface-planes); what they mean in the example above:
 
 - **Only the transit router has a fixed address** (192.0.2.1); the attached routers take theirs from Neutron (192.0.2.181, 192.0.2.82).
-- **Each attached router knows its routes in advance**, all through the transit router, from its role on the plane: the entry point (`shared`) routes to an aggregate of the tenant ranges, the `vm` tenant (`tenant`) to the entry point only, never to another tenant. The routes reach the instances by DHCP, at lease renewal.
+- **Each attached router knows its routes in advance**, all through the transit router, from its role on the plane: the entry point (`shared`) routes to an aggregate of the tenant ranges, the `vm` tenant (`tenant`) to the entry point only, never to another tenant. Inside the tenant, the instances reach these routes through the transit router of their subnet ([ADR-0013](../adr/0013-plane-routes-on-a-transit-router.md)).
 - **The transit router learns its routes at each apply of `shared/planes`**, which finds the address Neutron gave each attached router.
 - **Adding a tenant**: apply `shared/planes` (RBAC policy), the tenant's stack, then `shared/planes` again (route on the transit router). No shared service is applied again when the tenant's range is inside the aggregates.
 - **Tenant ranges must not overlap**, with each other or with the planes; `shared/planes` checks it. A transit router serves about 30 attachments per plane (`max_routes`).
