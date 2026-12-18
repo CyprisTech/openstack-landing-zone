@@ -1,6 +1,6 @@
 # ADR-0003: Scope, audience and boundary of the landing zone
 
-- **Status:** Accepted (implemented in v0.3.0); D3 and D4 refined by [ADR-0009](0009-kubernetes-lifecycle.md) for the Kubernetes lifecycle
+- **Status:** Accepted (implemented in v0.3.0). Amended 2026-12-18: brought in line with the later decisions, which hold their own reasons: the Kubernetes lifecycle ([ADR-0009](0009-kubernetes-lifecycle.md)), resilience ([ADR-0012](0012-resilience-scope.md)), IPv6 ([ADR-0015](0015-ipv6.md)), network services and the private tenant as a configuration of `vm` ([ADR-0016](0016-network-services-and-edge-by-level.md)); the main audience named (decided on 2026-12-02).
 - **Date:** 2026-10-30, split on 2026-11-02 into ADR-0003 to ADR-0007
 - **Deciders:** maintainers
 - **Refines:** [ADR-0001](0001-reference-architecture.md) D1 (scope) and D5 (scenario); [ADR-0002](0002-platform-kubernetes.md) (Kubernetes becomes a tenant type)
@@ -22,7 +22,7 @@ The needs a reader brings — high availability, backups, logs, audit, single si
 ### D1 — Purpose and audience
 
 - **Purpose.** Show, with tests as evidence, how to structure your projects on an OpenStack cloud, in one or several regions, for several tenants so that they are isolated from each other, share the common infrastructure and stay available; and how the platform services plug into it.
-- **Audience** ([who it is for](../concepts/audiences.md)). Platform teams on a public or sovereign cloud, hosting providers running one project per customer, and operators of a private cloud. The architecture works with a member role only, which is all the first two have; a cloud operator also provides planes as external networks. The profiles are not ranked: what each needs most is shown on the audiences page. The architect evaluating the design is the reader the documentation must convince.
+- **Audience** ([who it is for](../concepts/audiences.md)). Platform teams on a public or sovereign cloud, hosting providers running one project per customer, and operators of a private cloud. The architecture works with a member role only, which is all the first two have; a cloud operator also provides planes as external networks. The main audience is the platform team of a private OpenStack cloud: OpenStack is first a private cloud. What each profile needs most is shown on the audiences page. The architect evaluating the design is the reader the documentation must convince.
 
 ### D2 — Projects by role, in one or several regions
 
@@ -37,9 +37,8 @@ The needs a reader brings — high availability, backups, logs, audit, single si
 
 | Type | What it is |
 |---|---|
-| `vm` | Instances serving domains ([ADR-0006](0006-exposure.md)) |
-| `isolated` | A workload with no public exposure, no Internet and no path to other tenants |
-| `kubernetes` | A cluster in a tenant project, created with Cluster API by the tenant's credentials, wired to the shared services like any tenant. Its day-to-day operations (upgrade, scaling, credential rotation) are in scope. One cluster per tenant project; multi-tenancy inside a cluster is not provided. Main use: clouds without a managed Kubernetes offer, and hosts wanting the same Kubernetes on every OpenStack cloud they use |
+| `vm` | Instances serving domains ([ADR-0006](0006-exposure.md)), published through the entry point or on their own address, or private: no exposure, no egress, no path to other tenants ([ADR-0016](0016-network-services-and-edge-by-level.md), D1) |
+| `kubernetes` | A cluster in a tenant project, created with Cluster API by the tenant's credentials, wired to the shared services like any tenant. The landing zone owns of its lifecycle what the architecture needs (addresses, credential rotation, administration path) and delegates upgrades and scaling to Cluster API ([ADR-0009](0009-kubernetes-lifecycle.md)). One cluster per tenant project; multi-tenancy inside a cluster is not provided. Main use: clouds without a managed Kubernetes offer, and hosts wanting the same Kubernetes on every OpenStack cloud they use |
 
 ### D4 — Boundary: four levels, the landing zone owns the second
 
@@ -56,9 +55,9 @@ A need is placed by who owns the decision:
 
 **In scope (level 2)**, including what keeps it running:
 
-- high availability, availability zones, sites and the recovery of the architecture itself (rebuild from code, protection of the states, order of reconstruction);
-- the day-to-day operations of what it deploys: the entry point, node images, Kubernetes clusters;
-- the network services the tenants need from the architecture: egress, DNS resolution, time, package mirrors, IPv6;
+- high availability, availability zones, sites and the recovery of the architecture itself (rebuild from code, protection of the states, order of reconstruction): the landing zone places, the cloud and the workloads provide the behaviour on a failure ([ADR-0012](0012-resilience-scope.md));
+- the day-to-day operations of what it deploys: the entry point, node images, and of Kubernetes clusters what [ADR-0009](0009-kubernetes-lifecycle.md) assigns to it;
+- the network services the tenants need from the architecture, split by level ([ADR-0016](0016-network-services-and-edge-by-level.md)): egress declared per tenant; resolvers and time required from the cloud; package mirrors an integration point; IPv6 per [ADR-0015](0015-ipv6.md);
 - the certificates of the domains published through the entry point;
 - the access and security model ([ADR-0004](0004-planes-and-isolation.md), [ADR-0005](0005-stacks-contracts-and-access.md)). Implementing single sign-on is level 1.
 

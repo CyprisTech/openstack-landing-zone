@@ -1,9 +1,9 @@
 # ADR-0007: Observability as a push integration point
 
-- **Status:** Accepted (implemented in v0.3.0); supersedes [ADR-0001](0001-reference-architecture.md) D2 and [ADR-0002](0002-platform-kubernetes.md) D5 for monitoring
+- **Status:** Accepted (implemented in v0.3.0); supersedes [ADR-0001](0001-reference-architecture.md) D2 and [ADR-0002](0002-platform-kubernetes.md) D5 for monitoring. Amended 2026-12-18: the private tenant of the test scenario replaces the removed `isolated` tenant
 - **Date:** 2026-11-02
 - **Deciders:** maintainers
-- **Supersedes, once accepted:** [ADR-0001](0001-reference-architecture.md) D2 for monitoring (a floating IP of the observability plane per instance, targets discovered by DNS); [ADR-0002](0002-platform-kubernetes.md) D5 for monitoring (federation of the cluster's Prometheus through a load balancer)
+- **Supersedes:** [ADR-0001](0001-reference-architecture.md) D2 for monitoring (a floating IP of the observability plane per instance, targets discovered by DNS); [ADR-0002](0002-platform-kubernetes.md) D5 for monitoring (federation of the cluster's Prometheus through a load balancer)
 
 ## Context
 
@@ -31,7 +31,7 @@ In `v0.2.x` the contract is pull: a central collector connects to every tenant, 
 
 - Each instance runs its exporters and **Prometheus in agent mode**, which reads them locally and pushes to the receiver. The Kubernetes tenant's Prometheus pushes the same way.
 - Series are identified by labels (site, tenant, instance), not by addresses.
-- Workloads instrumented with OpenTelemetry push OTLP, which the receiver also accepts; the stand-in workload of the `isolated` tenant does.
+- Workloads instrumented with OpenTelemetry push OTLP, which the receiver also accepts; the stand-in workload of the private tenant of the test scenario does.
 - Logs and audit events follow the same pattern; the agent may then be one for all three, chosen with that integration point.
 
 ### D3 — Detecting a silent target
@@ -46,6 +46,6 @@ A target that stops pushing is detected by the receiver (alert on missing series
 
 ## Consequences
 
-- **Breaking for `v0.2.x` users**, released as `v0.3.0` with a migration note: monitoring moves from pull to push. ADR-0001 and ADR-0002 get the status *superseded in part by ADR-0007* when this ADR is accepted; their text is not edited.
+- **Breaking for `v0.2.x` users**, released as `v0.3.0` with a migration note: monitoring moves from pull to push. ADR-0001 and ADR-0002 were superseded in part by this ADR, then amended to state the result (2026-12-18).
 - The test fixture under `tests/fixtures` becomes a receiver. The isolation test checks the new flows: tenants reach the receiver; nothing on the plane reaches a tenant's metrics ports.
 - With operator planes and NAT, the receiver sees the tenant router's address: identification relies on the labels.

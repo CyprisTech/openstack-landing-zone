@@ -1,6 +1,6 @@
 # ADR-0009: Kubernetes lifecycle, what the landing zone owns
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended 2026-12-18: the administration path after `clusterctl move` is the cluster's API, from an administration source ([ADR-0017](0017-upgrades-between-releases.md), D3); the routes of the entry point are a reviewed input of its stack ([ADR-0016](0016-network-services-and-edge-by-level.md), D5)
 - **Date:** 2026-11-07
 - **Deciders:** maintainers
 - **Refines:** [ADR-0003](0003-scope-and-boundary.md) D3 (day-to-day operations of the `kubernetes` tenant) and D4 (in scope: the day-to-day operations of the Kubernetes clusters)
@@ -21,10 +21,10 @@ What no distribution provides is what this architecture adds around a cluster: i
 
 ### D1 — What the landing zone owns
 
-- The service addresses do not change with the lifecycle: the stack reserves them outside the cluster, so upgrading or replacing nodes and recreating an exposed Service keep them. Changing an address remains a deliberate operation, supported as for any tenant: the domains are published again and the entry point's routes are updated in place ([ADR-0006](0006-exposure.md), D3).
+- The service addresses do not change with the lifecycle: the stack reserves them outside the cluster, so upgrading or replacing nodes and recreating an exposed Service keep them. Changing an address remains a deliberate operation, supported as for any tenant: the domains are published again through the reviewed routes of the entry point, updated in place ([ADR-0016](0016-network-services-and-edge-by-level.md), D5).
 - The address of the API stays with Cluster API, on the load balancer it creates. An upgrade or a node replacement keeps it, as the upgrade test checks. It changes only when the cluster is recreated, which already gives a new kubeconfig.
 - The cluster's credential: rotating its application credential without recreating the cluster.
-- The administration path during operations: the bootstrap instance admitted again when it must act on the cluster, and only then.
+- The administration path during operations: after `clusterctl move`, changes reach the cluster through its API, from an administration source (`update-cluster.sh`); the bootstrap instance is admitted again only to delete or repair the cluster ([ADR-0017](0017-upgrades-between-releases.md), D3).
 - What `clusterctl move` does not carry for this architecture (the ORC image).
 - The certificates of the cluster's domains ([ADR-0008](0008-tenant-certificates.md)).
 

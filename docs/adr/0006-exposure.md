@@ -1,9 +1,9 @@
 # ADR-0006: Exposure of the tenants
 
-- **Status:** Accepted (implemented in v0.3.0 for `vm`, v0.4.0 for `kubernetes`: direct exposure of the published cluster); supersedes [ADR-0001](0001-reference-architecture.md) D2 for publication and D8 for the delivery of routes
+- **Status:** Accepted (implemented in v0.3.0 for `vm`, v0.4.0 for `kubernetes`: direct exposure of the published cluster); supersedes [ADR-0001](0001-reference-architecture.md) D2 for publication and D8 for the delivery of routes. Amended 2026-12-18: where the routes come from is a reviewed input of the entry point ([ADR-0016](0016-network-services-and-edge-by-level.md), D5), no longer the tenants' outputs read at publication; their delivery (D3) is unchanged
 - **Date:** 2026-11-02
 - **Deciders:** maintainers
-- **Supersedes, once accepted:** [ADR-0001](0001-reference-architecture.md) D2 for publication (a floating IP of the plane on every published instance) and D8 for the delivery of the routes. ADR-0001 D3 (one public entry point, SNI passthrough, PROXY protocol) is kept, with its purpose stated.
+- **Supersedes:** [ADR-0001](0001-reference-architecture.md) D2 for publication (a floating IP of the plane on every published instance) and D8 for the delivery of the routes; ADR-0001 now states the result. ADR-0001 D3 (one public entry point, SNI passthrough, PROXY protocol) is kept, with its purpose stated.
 
 ## Context
 
@@ -54,7 +54,7 @@ The Kubernetes tenant has always been exposed through one address: its ingress c
 - The entry point stack writes each route as a metadata item of every Traefik instance: key `route-<domain>`, value the service address. Changing metadata updates the instances in place; they are never replaced for a route change.
 - A systemd timer on each instance reads the metadata service, renders Traefik's dynamic configuration file and replaces it atomically; Traefik's file provider reloads it without dropping connections. An empty or unreadable answer leaves the current file untouched: a metadata service outage never removes routes.
 - cloud-init keeps the static configuration (entry points, PROXY protocol, logs, metrics) and installs the timer; a change there still replaces the instances one at a time.
-- `scripts/publish-domains.sh` gathers the tenants' outputs and applies the entry point stack; no replacement, no wait on the load balancer.
+- The routes are an input of the entry point stack, kept in the deployment repository and changed by a reviewed merge request ([ADR-0016](0016-network-services-and-edge-by-level.md), D5); `scripts/publish-domains.sh` plans and applies the entry point stack; no replacement, no wait on the load balancer.
 - Limits, documented: a metadata value holds 255 characters (one service address fits) and an instance 128 items by default (Nova quota `metadata_items`), hence about 120 domains per entry point. Routes hold no secret; they are readable by the project's members, as they were in `user_data`.
 
 ### D4 — At most one floating IP per address
