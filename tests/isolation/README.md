@@ -2,11 +2,7 @@
 
 `check.py` turns the [isolation matrix](../../docs/reference/isolation-matrix.md) into a test, to run after every change ([ADR-0003](../../docs/adr/0003-scope-and-boundary.md), D5). It reads the outputs of the deployed stacks, opens TCP connections from inside the tenants and the receiver (through their bastions) and from the machine running the test, asks the receiver which tenants pushed metrics, and compares each result with the expected one. It exits with status 1 if any row differs. It only opens connections and reads the receiver; nothing is changed.
 
-## Prerequisites
-
-- Stacks `shared/entry-point` and `tenants/vm`, as the web tenant and the private tenant (a state each; `--web` and `--private` take a file of each one's outputs, `tofu output -json > web.json`), applied **with bastions**, and the domains of `vm` published on the entry point (`scripts/publish-domains.sh`).
-- The test receiver [`tests/fixtures/receiver`](../fixtures/receiver/README.md) applied, and its `receiver_url` output given to the stacks as `monitoring.receiver`.
-- The same SSH user and key on the bastions, the tenant instances and the receiver (`admin.users` of the stacks, `users` of the receiver).
+The prerequisites, how to read a failure and an example output are in the guide [Check the isolation](../../docs/guides/check-isolation.md); `lz check` runs this script with the right options. This page lists the options.
 
 ## Usage
 

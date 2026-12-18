@@ -34,13 +34,13 @@ An auditor asks to see that the teams are kept apart and that it stays true. The
 - The test receiver [`tests/fixtures/receiver`](../../tests/fixtures/receiver/README.md), given to the stacks as `monitoring.receiver`: the test reads it to check that every tenant pushed.
 - With the published cluster: its kubeconfig, and the internal service it consumes, a [`shared/vm`](../../stacks/shared/vm/README.md) service on port 8080 (`--internal-service`: its directory, or a file of its outputs when it has its own state).
 - For the optional rows: the test ACME authority (`--acme tests/fixtures/acme`) and, with the shared cluster (a Kubernetes cluster for shared services) and its demonstrated services applied, its kubeconfig (`--shared-kubeconfig`).
-- The same SSH user and key on the bastions, the instances and the receiver.
+- The same SSH user and key on the bastions, the instances and the receiver (`admin.users` of the stacks, `users` of the receiver).
 
 ## Run
 
 ```bash
 python3 tests/isolation/check.py --stacks stacks --receiver tests/fixtures/receiver \
-  --user ops --key ~/.ssh/id_ed25519 \
+  --user ops --key ~/.ssh/id_ed25519 --web web.json --private private.json \
   --published-kubeconfig published.kubeconfig # with the published cluster
 ```
 
